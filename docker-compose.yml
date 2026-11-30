@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:16.8-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${GAR_POSTGRES_USER:?Set GAR_POSTGRES_USER in local .env}
+      POSTGRES_PASSWORD: ${GAR_POSTGRES_PASSWORD:?Set GAR_POSTGRES_PASSWORD in local .env}
+      POSTGRES_DB: ${GAR_POSTGRES_DB:-gar}
+    networks:
+      - gar_private
+    volumes:
+      - gar_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  opa:
+    image: openpolicyagent/opa:1.4.2-static
+    restart: unless-stopped
+    command:
+      - run
+      - --server
+      - --addr=0.0.0.0:8181
+      - /policies
+    volumes:
+      - ./policies:/policies:ro
+    networks:
+      - gar_private
+    healthcheck:
+      test: ["CMD", "/opa", "eval", "1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      opa:
+        condition: service_healthy
+    environment:
+      GAR_ENVIRONMENT: ${GAR_ENVIRONMENT:-local}
+      GAR_SERVICE_NAME: ${GAR_SERVICE_NAME:-gar-api}
+      GAR_BUILD_VERSION: ${GAR_BUILD_VERSION:-0.10.0}
+      GAR_HOST: 0.0.0.0
+      GAR_PORT: 8000
+      GAR_LOG_LEVEL: ${GAR_LOG_LEVEL:-INFO}
+      GAR_AUTH_MODE: ${GAR_AUTH_MODE:-synthetic_fixture_only}
+      GAR_ALLOW_DEV_IDENTITY_FIXTURE: ${GAR_ALLOW_DEV_IDENTITY_FIXTURE:-true}
+      GAR_OPA_URL: http://opa:8181
+      GAR_OPA_POLICY_PATH: ${GAR_OPA_POLICY_PATH:-gar/expense/decision}
+      GAR_OPA_TIMEOUT_SECONDS: ${GAR_OPA_TIMEOUT_SECONDS:-2.0}
+      GAR_DATABASE_URL: postgresql+psycopg://${GAR_POSTGRES_USER:?Set GAR_POSTGRES_USER in local .env}:${GAR_POSTGRES_PASSWORD:?Set GAR_POSTGRES_PASSWORD in local .env}@postgres:5432/${GAR_POSTGRES_DB:-gar}
+      GAR_DATABASE_TIMEOUT_SECONDS: ${GAR_DATABASE_TIMEOUT_SECONDS:-5.0}
+      GAR_MODEL_PROVIDER: ${GAR_MODEL_PROVIDER:-scripted}
+      GAR_MODEL_NAME: ${GAR_MODEL_NAME:-scripted-deterministic-v1}
+      GAR_MODEL_API_KEY: ${GAR_MODEL_API_KEY:-}
+      GAR_MODEL_TIMEOUT_SECONDS: ${GAR_MODEL_TIMEOUT_SECONDS:-30.0}
+      GAR_MODEL_MAX_RETRIES: ${GAR_MODEL_MAX_RETRIES:-2}
+      GAR_AUTO_EXECUTE_RUNS: ${GAR_AUTO_EXECUTE_RUNS:-true}
+      GAR_MAX_SAFE_TOOL_RETRIES: ${GAR_MAX_SAFE_TOOL_RETRIES:-2}
+      GAR_SAFE_RETRY_BACKOFF_SECONDS: ${GAR_SAFE_RETRY_BACKOFF_SECONDS:-0.05}
+      GAR_RUN_RECOVERY_ON_STARTUP: ${GAR_RUN_RECOVERY_ON_STARTUP:-true}
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks:
+      - gar_private
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+networks:
+  gar_private:
+    driver: bridge
+
+volumes:
+  gar_pgdata:

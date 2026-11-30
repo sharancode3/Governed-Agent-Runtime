@@ -1,0 +1,3327 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Governed Agent Runtime (GAR)",
+    "description": "Backend control plane prototype for resilient, governed AI agents.",
+    "version": "0.10.0"
+  },
+  "paths": {
+    "/health/live": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Get Health Live",
+        "description": "Confirm the API process is alive.",
+        "operationId": "get_health_live_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivenessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Get Health Ready",
+        "description": "Verify PostgreSQL and OPA readiness without leaking credentials or internals.",
+        "operationId": "get_health_ready_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "List Agents",
+        "description": "List enabled agent profiles visible to the authenticated principal.",
+        "operationId": "list_agents_v1_agents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCatalogResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agents/{agent_profile_id}": {
+      "get": {
+        "tags": [
+          "agents"
+        ],
+        "summary": "Get Agent Detail",
+        "description": "Inspect safe metadata for an authorized, enabled profile without leaking private config.",
+        "operationId": "get_agent_detail_v1_agents__agent_profile_id__get",
+        "parameters": [
+          {
+            "name": "agent_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Profile Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentProfileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "List Runs",
+        "description": "List paginated runs strictly scoped to owner (requester) or tenant (operator).",
+        "operationId": "list_runs_v1_runs_get",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RunState"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "agent_profile_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent Profile Id"
+            }
+          },
+          {
+            "name": "requester_principal_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Requester Principal Id"
+            }
+          },
+          {
+            "name": "created_after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Created After"
+            }
+          },
+          {
+            "name": "created_before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Created Before"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Create Run",
+        "description": "Resolve authorized profile selector, pin immutable version, and create/replay Run.",
+        "operationId": "create_run_v1_runs_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateRunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Get Run",
+        "description": "Read authorized run status, pinned profile metadata, and budget usage.",
+        "operationId": "get_run_v1_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/events": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Get Run Events",
+        "description": "Read paginated, redacted audit event timeline for an authorized Run.",
+        "operationId": "get_run_events_v1_runs__run_id__events_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunEventsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/cancel": {
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Cancel Run",
+        "description": "Request cancellation when run state permits and no in-flight write awaits reconciliation.",
+        "operationId": "cancel_run_v1_runs__run_id__cancel_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelRunRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelRunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/approvals": {
+      "get": {
+        "tags": [
+          "approvals"
+        ],
+        "summary": "List Approvals",
+        "description": "List pending approvals inside authorized approver tenant scope.",
+        "operationId": "list_approvals_v1_approvals_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ApprovalState"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "PENDING",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/approvals/{approval_id}": {
+      "get": {
+        "tags": [
+          "approvals"
+        ],
+        "summary": "Get Approval Detail",
+        "description": "Inspect exact normalized action details and digest for one approval.",
+        "operationId": "get_approval_detail_v1_approvals__approval_id__get",
+        "parameters": [
+          {
+            "name": "approval_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Approval Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalSummaryItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/approvals/{approval_id}/decision": {
+      "post": {
+        "tags": [
+          "approvals"
+        ],
+        "summary": "Decide Approval",
+        "description": "Submit a one-time human APPROVE/REJECT decision with pre-dispatch revalidation.",
+        "operationId": "decide_approval_v1_approvals__approval_id__decision_post",
+        "parameters": [
+          {
+            "name": "approval_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Approval Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalDecisionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/actions/{action_id}": {
+      "get": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Get Action Detail",
+        "description": "Read action state, execution records, and manual resolution summary in caller scope.",
+        "operationId": "get_action_detail_v1_actions__action_id__get",
+        "parameters": [
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Action Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/actions/{action_id}/reconcile": {
+      "post": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Reconcile Action",
+        "description": "Trigger a read-only reconciliation check by downstream idempotency key (operator only).",
+        "operationId": "reconcile_action_v1_actions__action_id__reconcile_post",
+        "parameters": [
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Action Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconcileActionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/actions/{action_id}/resolution": {
+      "post": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Resolve Action Manually",
+        "description": "Record an evidence-backed manual resolution for a NEEDS_OPERATOR action (operator only).",
+        "operationId": "resolve_action_manually_v1_actions__action_id__resolution_post",
+        "parameters": [
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Action Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualResolutionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualResolutionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/agents/{agent_profile_id}/versions": {
+      "get": {
+        "tags": [
+          "p1-operations"
+        ],
+        "summary": "List Profile Versions",
+        "description": "List all immutable versions and governance lifecycle events for an agent profile.",
+        "operationId": "list_profile_versions_v1_admin_agents__agent_profile_id__versions_get",
+        "parameters": [
+          {
+            "name": "agent_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Profile Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileVersionsListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "p1-operations"
+        ],
+        "summary": "Draft Profile Version",
+        "description": "Create a new immutable DRAFT version for agent_profile_id (operator role required).",
+        "operationId": "draft_profile_version_v1_admin_agents__agent_profile_id__versions_post",
+        "parameters": [
+          {
+            "name": "agent_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Profile Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftProfileVersionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileVersionDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/agents/{agent_profile_id}/versions/{version}/activate": {
+      "post": {
+        "tags": [
+          "p1-operations"
+        ],
+        "summary": "Activate Profile Version",
+        "description": "Activate a DRAFT version ONLY after schema, OPA policy, and frozen scenarios pass.",
+        "operationId": "activate_profile_version_v1_admin_agents__agent_profile_id__versions__version__activate_post",
+        "parameters": [
+          {
+            "name": "agent_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Profile Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ActivateProfileRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivateProfileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/agents/{agent_profile_id}/revoke": {
+      "post": {
+        "tags": [
+          "p1-operations"
+        ],
+        "summary": "Revoke Profile",
+        "description": "Revoke agent_profile_id, block undispatched actions, and reconcile in-flight writes.",
+        "operationId": "revoke_profile_v1_admin_agents__agent_profile_id__revoke_post",
+        "parameters": [
+          {
+            "name": "agent_profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Agent Profile Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeProfileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/scorecard": {
+      "get": {
+        "tags": [
+          "p1-operations"
+        ],
+        "summary": "Get Operational Scorecard",
+        "description": "Read per-profile runtime scorecard separately from offline evaluation evidence.",
+        "operationId": "get_operational_scorecard_v1_admin_scorecard_get",
+        "parameters": [
+          {
+            "name": "agent_profile_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent Profile Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationalScorecardResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/actions": {
+      "get": {
+        "tags": [
+          "p1-operations"
+        ],
+        "summary": "List Recovery Actions",
+        "description": "List actions awaiting reconciliation (OUTCOME_UNKNOWN) or operator attention (NEEDS_OPERATOR).",
+        "operationId": "list_recovery_actions_v1_admin_actions_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingRecoveryActionsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActionDetailResponse": {
+        "properties": {
+          "action_id": {
+            "type": "string",
+            "title": "Action Id"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "result_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Class"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "attempt_count": {
+            "type": "integer",
+            "title": "Attempt Count"
+          },
+          "authorization_decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorization Decision Id"
+          },
+          "approval_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Id"
+          },
+          "executions": {
+            "items": {
+              "$ref": "#/components/schemas/ToolExecutionSummaryItem"
+            },
+            "type": "array",
+            "title": "Executions"
+          },
+          "manual_resolution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActionResolutionSummaryItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action_id",
+          "run_id",
+          "state",
+          "tool",
+          "attempt_count",
+          "executions",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ActionDetailResponse",
+        "description": "Action state, downstream execution trace, and manual resolution summary."
+      },
+      "ActionResolutionSummaryItem": {
+        "properties": {
+          "resolution_id": {
+            "type": "string",
+            "title": "Resolution Id"
+          },
+          "operator_id": {
+            "type": "string",
+            "title": "Operator Id"
+          },
+          "resolution": {
+            "type": "string",
+            "title": "Resolution"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "title": "Evidence Ref"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "resolved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Resolved At"
+          },
+          "correlation_id": {
+            "type": "string",
+            "title": "Correlation Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resolution_id",
+          "operator_id",
+          "resolution",
+          "evidence_ref",
+          "reason",
+          "resolved_at",
+          "correlation_id"
+        ],
+        "title": "ActionResolutionSummaryItem",
+        "description": "Recorded manual operator resolution for an inconclusive action."
+      },
+      "ActivateProfileRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "default": "Operator requested gated profile activation."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ActivateProfileRequest",
+        "description": "Operator request triggering gated validation and activation."
+      },
+      "ActivateProfileResponse": {
+        "properties": {
+          "activated": {
+            "type": "boolean",
+            "title": "Activated"
+          },
+          "agent_profile_id": {
+            "type": "string",
+            "title": "Agent Profile Id"
+          },
+          "profile_version": {
+            "type": "integer",
+            "title": "Profile Version"
+          },
+          "lifecycle_state": {
+            "type": "string",
+            "title": "Lifecycle State"
+          },
+          "eval_run_id": {
+            "type": "string",
+            "title": "Eval Run Id"
+          },
+          "policy_passed": {
+            "type": "integer",
+            "title": "Policy Passed"
+          },
+          "policy_total": {
+            "type": "integer",
+            "title": "Policy Total"
+          },
+          "workflow_passed": {
+            "type": "integer",
+            "title": "Workflow Passed"
+          },
+          "workflow_total": {
+            "type": "integer",
+            "title": "Workflow Total"
+          },
+          "candidate_passed": {
+            "type": "integer",
+            "title": "Candidate Passed",
+            "default": 0
+          },
+          "candidate_total": {
+            "type": "integer",
+            "title": "Candidate Total",
+            "default": 0
+          },
+          "unauthorized_side_effects": {
+            "type": "integer",
+            "title": "Unauthorized Side Effects"
+          },
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "activated",
+          "agent_profile_id",
+          "profile_version",
+          "lifecycle_state",
+          "eval_run_id",
+          "policy_passed",
+          "policy_total",
+          "workflow_passed",
+          "workflow_total",
+          "unauthorized_side_effects",
+          "event_id"
+        ],
+        "title": "ActivateProfileResponse",
+        "description": "Result after all frozen policy and scenario gates pass and activate the version."
+      },
+      "AgentCatalogResponse": {
+        "properties": {
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentProfileResponse"
+            },
+            "type": "array",
+            "title": "Agents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agents"
+        ],
+        "title": "AgentCatalogResponse",
+        "description": "List of enabled agent profiles visible to the authenticated principal."
+      },
+      "AgentProfileResponse": {
+        "properties": {
+          "agent_profile_id": {
+            "type": "string",
+            "title": "Agent Profile Id"
+          },
+          "profile_version": {
+            "type": "integer",
+            "title": "Profile Version"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Capabilities"
+          },
+          "model_ref": {
+            "type": "string",
+            "title": "Model Ref"
+          },
+          "policy_bundle_ref": {
+            "type": "string",
+            "title": "Policy Bundle Ref"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/BudgetSummaryResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent_profile_id",
+          "profile_version",
+          "enabled",
+          "capabilities",
+          "model_ref",
+          "policy_bundle_ref",
+          "budget"
+        ],
+        "title": "AgentProfileResponse",
+        "description": "Safe catalog projection of an enabled server-owned profile version."
+      },
+      "ApprovalDecisionRequest": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ],
+            "title": "Decision"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "ApprovalDecisionRequest",
+        "description": "Human approval decision; caller cannot supply replacement action fields."
+      },
+      "ApprovalDecisionResponse": {
+        "properties": {
+          "approval_id": {
+            "type": "string",
+            "title": "Approval Id"
+          },
+          "approval_state": {
+            "type": "string",
+            "title": "Approval State"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "action_state": {
+            "type": "string",
+            "title": "Action State"
+          },
+          "replayed": {
+            "type": "boolean",
+            "title": "Replayed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "approval_id",
+          "approval_state",
+          "run_id",
+          "action_state"
+        ],
+        "title": "ApprovalDecisionResponse",
+        "description": "Result of applying a human approval decision and post-approval revalidation."
+      },
+      "ApprovalListResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "approvals": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalSummaryItem"
+            },
+            "type": "array",
+            "title": "Approvals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "approvals"
+        ],
+        "title": "ApprovalListResponse",
+        "description": "Paginated list of approvals visible to an authorized approver."
+      },
+      "ApprovalState": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "APPROVED",
+          "REJECTED",
+          "EXPIRED",
+          "INVALIDATED"
+        ],
+        "title": "ApprovalState",
+        "description": "Canonical lifecycle states for single-action human approval."
+      },
+      "ApprovalSummaryItem": {
+        "properties": {
+          "approval_id": {
+            "type": "string",
+            "title": "Approval Id"
+          },
+          "action_id": {
+            "type": "string",
+            "title": "Action Id"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "requester_principal_id": {
+            "type": "string",
+            "title": "Requester Principal Id"
+          },
+          "agent_profile_id": {
+            "type": "string",
+            "title": "Agent Profile Id"
+          },
+          "agent_profile_version": {
+            "type": "integer",
+            "title": "Agent Profile Version"
+          },
+          "policy_version": {
+            "type": "string",
+            "title": "Policy Version"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "target": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Target"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Arguments"
+          },
+          "resource_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Version"
+          },
+          "action_digest": {
+            "type": "string",
+            "title": "Action Digest"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "approver_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approver Id"
+          },
+          "decision_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Comment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "approval_id",
+          "action_id",
+          "run_id",
+          "status",
+          "requester_principal_id",
+          "agent_profile_id",
+          "agent_profile_version",
+          "policy_version",
+          "tool",
+          "target",
+          "arguments",
+          "resource_version",
+          "action_digest",
+          "reason_code",
+          "created_at",
+          "expires_at",
+          "decided_at",
+          "approver_id",
+          "decision_comment"
+        ],
+        "title": "ApprovalSummaryItem",
+        "description": "Exact normalized action and approval context required for human review."
+      },
+      "AuditEventItem": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "action_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Id"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "actor_type": {
+            "type": "string",
+            "title": "Actor Type"
+          },
+          "actor_id": {
+            "type": "string",
+            "title": "Actor Id"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "registry_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registry Version"
+          },
+          "policy_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Version"
+          },
+          "build_version": {
+            "type": "string",
+            "title": "Build Version"
+          },
+          "correlation_id": {
+            "type": "string",
+            "title": "Correlation Id"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "run_id",
+          "action_id",
+          "event_type",
+          "actor_type",
+          "actor_id",
+          "timestamp",
+          "registry_version",
+          "policy_version",
+          "build_version",
+          "correlation_id",
+          "details"
+        ],
+        "title": "AuditEventItem",
+        "description": "Redacted audit timeline entry returned by /v1/runs/{run_id}/events."
+      },
+      "BudgetSummaryResponse": {
+        "properties": {
+          "max_model_turns": {
+            "type": "integer",
+            "title": "Max Model Turns"
+          },
+          "max_action_proposals": {
+            "type": "integer",
+            "title": "Max Action Proposals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "max_model_turns",
+          "max_action_proposals"
+        ],
+        "title": "BudgetSummaryResponse",
+        "description": "Positive configured budget profile exposed by the safe agent catalog."
+      },
+      "CancelRunRequest": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CancelRunRequest",
+        "description": "Optional cancellation payload forbidding undeclared fields."
+      },
+      "CancelRunResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "cancelled_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cancelled At"
+          },
+          "pending_approval_invalidated": {
+            "type": "boolean",
+            "title": "Pending Approval Invalidated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "state",
+          "cancelled_at",
+          "pending_approval_invalidated"
+        ],
+        "title": "CancelRunResponse",
+        "description": "Outcome of a requester/operator run cancellation request."
+      },
+      "CreateRunRequest": {
+        "properties": {
+          "task": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Task"
+          },
+          "agent_profile_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Agent Profile Id"
+          },
+          "client_request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Request Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task",
+          "agent_profile_id"
+        ],
+        "title": "CreateRunRequest",
+        "description": "Untrusted run-creation request; identity/roles/capabilities are forbidden."
+      },
+      "CreateRunResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "agent_profile_id": {
+            "type": "string",
+            "title": "Agent Profile Id"
+          },
+          "agent_profile_version": {
+            "type": "integer",
+            "title": "Agent Profile Version"
+          },
+          "policy_version": {
+            "type": "string",
+            "title": "Policy Version"
+          },
+          "build_version": {
+            "type": "string",
+            "title": "Build Version"
+          },
+          "effective_model_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Model Ref"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "status_url": {
+            "type": "string",
+            "title": "Status Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "state",
+          "agent_profile_id",
+          "agent_profile_version",
+          "policy_version",
+          "build_version",
+          "created_at",
+          "status_url"
+        ],
+        "title": "CreateRunResponse",
+        "description": "Created or idempotently replayed run summary with pinned profile/policy versions."
+      },
+      "DraftProfileVersionRequest": {
+        "properties": {
+          "owner_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Owner Id"
+          },
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Capabilities"
+          },
+          "allowed_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Allowed Roles"
+          },
+          "model_ref": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Model Ref"
+          },
+          "policy_bundle_ref": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Policy Bundle Ref"
+          },
+          "max_model_turns": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Max Model Turns"
+          },
+          "max_action_proposals": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Max Action Proposals"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "default": "Operator drafted immutable profile version."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "owner_id",
+          "capabilities",
+          "allowed_roles",
+          "model_ref",
+          "policy_bundle_ref",
+          "max_model_turns",
+          "max_action_proposals"
+        ],
+        "title": "DraftProfileVersionRequest",
+        "description": "Operator-submitted specification for a new immutable profile version."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LivenessResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "build_version": {
+            "type": "string",
+            "title": "Build Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "environment",
+          "build_version"
+        ],
+        "title": "LivenessResponse",
+        "description": "Lightweight process liveness status."
+      },
+      "ManualResolutionRequest": {
+        "properties": {
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "EFFECT_CONFIRMED",
+              "EFFECT_ABSENT"
+            ],
+            "title": "Resolution"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Evidence Ref"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "resolution",
+          "evidence_ref",
+          "reason"
+        ],
+        "title": "ManualResolutionRequest",
+        "description": "Privileged operator evidence-backed resolution of NEEDS_OPERATOR action."
+      },
+      "ManualResolutionResponse": {
+        "properties": {
+          "resolution_id": {
+            "type": "string",
+            "title": "Resolution Id"
+          },
+          "action_id": {
+            "type": "string",
+            "title": "Action Id"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "action_state": {
+            "type": "string",
+            "title": "Action State"
+          },
+          "run_state": {
+            "type": "string",
+            "title": "Run State"
+          },
+          "resolution": {
+            "type": "string",
+            "title": "Resolution"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "title": "Evidence Ref"
+          },
+          "resolved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Resolved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resolution_id",
+          "action_id",
+          "run_id",
+          "action_state",
+          "run_state",
+          "resolution",
+          "evidence_ref",
+          "resolved_at"
+        ],
+        "title": "ManualResolutionResponse",
+        "description": "Atomic confirmation of an audited operator resolution."
+      },
+      "OperationalScorecardResponse": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "runtime_telemetry_by_profile": {
+            "items": {
+              "$ref": "#/components/schemas/RuntimeTelemetryProfileEntry"
+            },
+            "type": "array",
+            "title": "Runtime Telemetry By Profile"
+          },
+          "deterministic_evaluation_runs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Deterministic Evaluation Runs"
+          },
+          "measurement_disclosures": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Measurement Disclosures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "runtime_telemetry_by_profile",
+          "deterministic_evaluation_runs",
+          "measurement_disclosures"
+        ],
+        "title": "OperationalScorecardResponse",
+        "description": "Per-profile operational scorecard keeping runtime metrics separate from evaluation runs."
+      },
+      "PendingRecoveryActionItem": {
+        "properties": {
+          "action_id": {
+            "type": "string",
+            "title": "Action Id"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "agent_profile_id": {
+            "type": "string",
+            "title": "Agent Profile Id"
+          },
+          "agent_profile_version": {
+            "type": "integer",
+            "title": "Agent Profile Version"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "action_state": {
+            "type": "string",
+            "title": "Action State"
+          },
+          "run_state": {
+            "type": "string",
+            "title": "Run State"
+          },
+          "attempt_count": {
+            "type": "integer",
+            "title": "Attempt Count"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action_id",
+          "run_id",
+          "agent_profile_id",
+          "agent_profile_version",
+          "tool",
+          "action_state",
+          "run_state",
+          "attempt_count",
+          "updated_at"
+        ],
+        "title": "PendingRecoveryActionItem",
+        "description": "Summary entry for an action awaiting reconciliation or operator attention."
+      },
+      "PendingRecoveryActionsResponse": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/PendingRecoveryActionItem"
+            },
+            "type": "array",
+            "title": "Actions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "actions"
+        ],
+        "title": "PendingRecoveryActionsResponse",
+        "description": "List of actions currently awaiting recovery or operator resolution."
+      },
+      "ProfileLifecycleEventItem": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id"
+          },
+          "profile_version": {
+            "type": "integer",
+            "title": "Profile Version"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "actor_id": {
+            "type": "string",
+            "title": "Actor Id"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "correlation_id": {
+            "type": "string",
+            "title": "Correlation Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "eval_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eval Run Id"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "profile_id",
+          "profile_version",
+          "event_type",
+          "actor_id",
+          "timestamp",
+          "correlation_id",
+          "reason"
+        ],
+        "title": "ProfileLifecycleEventItem",
+        "description": "Append-only governance audit item for profile version lifecycle changes."
+      },
+      "ProfileVersionDetailResponse": {
+        "properties": {
+          "agent_profile_id": {
+            "type": "string",
+            "title": "Agent Profile Id"
+          },
+          "profile_version": {
+            "type": "integer",
+            "title": "Profile Version"
+          },
+          "owner_id": {
+            "type": "string",
+            "title": "Owner Id"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "lifecycle_state": {
+            "type": "string",
+            "title": "Lifecycle State"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Capabilities"
+          },
+          "allowed_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Roles"
+          },
+          "model_ref": {
+            "type": "string",
+            "title": "Model Ref"
+          },
+          "policy_bundle_ref": {
+            "type": "string",
+            "title": "Policy Bundle Ref"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/BudgetSummaryResponse"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "activated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated By"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "activation_eval_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activation Eval Run Id"
+          },
+          "revoked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked By"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "revocation_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revocation Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent_profile_id",
+          "profile_version",
+          "owner_id",
+          "enabled",
+          "lifecycle_state",
+          "is_active",
+          "capabilities",
+          "allowed_roles",
+          "model_ref",
+          "policy_bundle_ref",
+          "budget",
+          "created_at"
+        ],
+        "title": "ProfileVersionDetailResponse",
+        "description": "Safe operator view of an immutable agent profile version."
+      },
+      "ProfileVersionsListResponse": {
+        "properties": {
+          "agent_profile_id": {
+            "type": "string",
+            "title": "Agent Profile Id"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileVersionDetailResponse"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "lifecycle_events": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileLifecycleEventItem"
+            },
+            "type": "array",
+            "title": "Lifecycle Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent_profile_id",
+          "versions",
+          "lifecycle_events"
+        ],
+        "title": "ProfileVersionsListResponse",
+        "description": "All immutable versions and lifecycle events for an agent profile."
+      },
+      "ReadinessDependencies": {
+        "properties": {
+          "postgres": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable"
+            ],
+            "title": "Postgres"
+          },
+          "opa": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unavailable"
+            ],
+            "title": "Opa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "postgres",
+          "opa"
+        ],
+        "title": "ReadinessDependencies",
+        "description": "Live dependency readiness status without leaking URLs or credentials."
+      },
+      "ReadinessResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "not_ready"
+            ],
+            "title": "Status"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "build_version": {
+            "type": "string",
+            "title": "Build Version"
+          },
+          "dependencies": {
+            "$ref": "#/components/schemas/ReadinessDependencies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "build_version",
+          "dependencies"
+        ],
+        "title": "ReadinessResponse",
+        "description": "Readiness probe payload for /health/ready."
+      },
+      "ReconcileActionResponse": {
+        "properties": {
+          "action_id": {
+            "type": "string",
+            "title": "Action Id"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "action_state": {
+            "type": "string",
+            "title": "Action State"
+          },
+          "run_state": {
+            "type": "string",
+            "title": "Run State"
+          },
+          "reconciliation_outcome": {
+            "type": "string",
+            "title": "Reconciliation Outcome"
+          },
+          "executions": {
+            "items": {
+              "$ref": "#/components/schemas/ToolExecutionSummaryItem"
+            },
+            "type": "array",
+            "title": "Executions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action_id",
+          "run_id",
+          "action_state",
+          "run_state",
+          "reconciliation_outcome",
+          "executions"
+        ],
+        "title": "ReconcileActionResponse",
+        "description": "Result of read-only downstream reconciliation check."
+      },
+      "RevokeProfileRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "RevokeProfileRequest",
+        "description": "Privileged operator revocation request requiring an explicit reason."
+      },
+      "RevokeProfileResponse": {
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id"
+          },
+          "revoked_versions": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Revoked Versions"
+          },
+          "blocked_run_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Blocked Run Ids"
+          },
+          "reconciled_action_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reconciled Action Ids"
+          },
+          "inconclusive_action_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Inconclusive Action Ids"
+          },
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile_id",
+          "revoked_versions",
+          "blocked_run_ids",
+          "reconciled_action_ids",
+          "inconclusive_action_ids",
+          "event_id"
+        ],
+        "title": "RevokeProfileResponse",
+        "description": "Summary of revoked profile versions and affected runs/actions."
+      },
+      "RunDetailResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "agent_profile_id": {
+            "type": "string",
+            "title": "Agent Profile Id"
+          },
+          "agent_profile_version": {
+            "type": "integer",
+            "title": "Agent Profile Version"
+          },
+          "policy_version": {
+            "type": "string",
+            "title": "Policy Version"
+          },
+          "build_version": {
+            "type": "string",
+            "title": "Build Version"
+          },
+          "effective_model_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Model Ref"
+          },
+          "task_summary": {
+            "type": "string",
+            "title": "Task Summary"
+          },
+          "pending_approval_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Approval Id"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "limit_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Reason"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/RunUsageSummary"
+          },
+          "correlation_id": {
+            "type": "string",
+            "title": "Correlation Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "state",
+          "agent_profile_id",
+          "agent_profile_version",
+          "policy_version",
+          "build_version",
+          "task_summary",
+          "pending_approval_id",
+          "failure_code",
+          "limit_reason",
+          "usage",
+          "correlation_id",
+          "created_at",
+          "updated_at",
+          "finished_at"
+        ],
+        "title": "RunDetailResponse",
+        "description": "Run status projection without raw prompts, secrets, or unrelated user records."
+      },
+      "RunEventsResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEventItem"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "total",
+          "limit",
+          "offset",
+          "events"
+        ],
+        "title": "RunEventsResponse",
+        "description": "Paginated redacted audit event history for an authorized run."
+      },
+      "RunListResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunSummaryItem"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "runs"
+        ],
+        "title": "RunListResponse",
+        "description": "Paginated list of runs strictly scoped to caller identity and tenant."
+      },
+      "RunState": {
+        "type": "string",
+        "enum": [
+          "RECEIVED",
+          "RUNNING",
+          "WAITING_FOR_APPROVAL",
+          "NEEDS_RECONCILIATION",
+          "NEEDS_OPERATOR",
+          "SUCCEEDED",
+          "DENIED",
+          "FAILED",
+          "CANCELLED",
+          "LIMIT_REACHED"
+        ],
+        "title": "RunState",
+        "description": "Canonical lifecycle states for a governed run."
+      },
+      "RunSummaryItem": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "principal_id": {
+            "type": "string",
+            "title": "Principal Id"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "agent_profile_id": {
+            "type": "string",
+            "title": "Agent Profile Id"
+          },
+          "agent_profile_version": {
+            "type": "integer",
+            "title": "Agent Profile Version"
+          },
+          "policy_version": {
+            "type": "string",
+            "title": "Policy Version"
+          },
+          "build_version": {
+            "type": "string",
+            "title": "Build Version"
+          },
+          "effective_model_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Model Ref"
+          },
+          "task_summary": {
+            "type": "string",
+            "title": "Task Summary"
+          },
+          "pending_approval_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Approval Id"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "limit_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Reason"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/RunUsageSummary"
+          },
+          "correlation_id": {
+            "type": "string",
+            "title": "Correlation Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "principal_id",
+          "state",
+          "agent_profile_id",
+          "agent_profile_version",
+          "policy_version",
+          "build_version",
+          "task_summary",
+          "pending_approval_id",
+          "failure_code",
+          "limit_reason",
+          "usage",
+          "correlation_id",
+          "created_at",
+          "updated_at",
+          "finished_at"
+        ],
+        "title": "RunSummaryItem",
+        "description": "Scoped, minimized run list summary row."
+      },
+      "RunUsageSummary": {
+        "properties": {
+          "consumed_model_turns": {
+            "type": "integer",
+            "title": "Consumed Model Turns"
+          },
+          "max_model_turns": {
+            "type": "integer",
+            "title": "Max Model Turns"
+          },
+          "consumed_action_proposals": {
+            "type": "integer",
+            "title": "Consumed Action Proposals"
+          },
+          "max_action_proposals": {
+            "type": "integer",
+            "title": "Max Action Proposals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "consumed_model_turns",
+          "max_model_turns",
+          "consumed_action_proposals",
+          "max_action_proposals"
+        ],
+        "title": "RunUsageSummary",
+        "description": "Observed vs configured positive P0 budget counters."
+      },
+      "RuntimeTelemetryProfileEntry": {
+        "properties": {
+          "agent_profile_id": {
+            "type": "string",
+            "title": "Agent Profile Id"
+          },
+          "agent_profile_version": {
+            "type": "integer",
+            "title": "Agent Profile Version"
+          },
+          "total_runs": {
+            "type": "integer",
+            "title": "Total Runs"
+          },
+          "completed_runs": {
+            "type": "integer",
+            "title": "Completed Runs"
+          },
+          "denied_runs": {
+            "type": "integer",
+            "title": "Denied Runs"
+          },
+          "failed_runs": {
+            "type": "integer",
+            "title": "Failed Runs"
+          },
+          "cancelled_runs": {
+            "type": "integer",
+            "title": "Cancelled Runs"
+          },
+          "limit_reached_runs": {
+            "type": "integer",
+            "title": "Limit Reached Runs"
+          },
+          "active_or_paused_runs": {
+            "type": "integer",
+            "title": "Active Or Paused Runs"
+          },
+          "total_actions": {
+            "type": "integer",
+            "title": "Total Actions"
+          },
+          "approval_requested_count": {
+            "type": "integer",
+            "title": "Approval Requested Count"
+          },
+          "approval_approved_count": {
+            "type": "integer",
+            "title": "Approval Approved Count"
+          },
+          "approval_rejected_count": {
+            "type": "integer",
+            "title": "Approval Rejected Count"
+          },
+          "outcome_unknown_count": {
+            "type": "integer",
+            "title": "Outcome Unknown Count"
+          },
+          "needs_operator_count": {
+            "type": "integer",
+            "title": "Needs Operator Count"
+          },
+          "reconciled_count": {
+            "type": "integer",
+            "title": "Reconciled Count"
+          },
+          "manual_resolution_count": {
+            "type": "integer",
+            "title": "Manual Resolution Count"
+          },
+          "measured_latency_sample_count": {
+            "type": "integer",
+            "title": "Measured Latency Sample Count"
+          },
+          "median_latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Latency Ms"
+          },
+          "p95_latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Latency Ms"
+          },
+          "measured_token_turn_count": {
+            "type": "integer",
+            "title": "Measured Token Turn Count"
+          },
+          "unmeasured_token_turn_count": {
+            "type": "integer",
+            "title": "Unmeasured Token Turn Count"
+          },
+          "input_tokens_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Tokens Total"
+          },
+          "output_tokens_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Tokens Total"
+          },
+          "provider_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Cost Usd"
+          },
+          "small_sample_disclosure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Small Sample Disclosure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent_profile_id",
+          "agent_profile_version",
+          "total_runs",
+          "completed_runs",
+          "denied_runs",
+          "failed_runs",
+          "cancelled_runs",
+          "limit_reached_runs",
+          "active_or_paused_runs",
+          "total_actions",
+          "approval_requested_count",
+          "approval_approved_count",
+          "approval_rejected_count",
+          "outcome_unknown_count",
+          "needs_operator_count",
+          "reconciled_count",
+          "manual_resolution_count",
+          "measured_latency_sample_count",
+          "measured_token_turn_count",
+          "unmeasured_token_turn_count"
+        ],
+        "title": "RuntimeTelemetryProfileEntry",
+        "description": "Runtime scorecard counts derived strictly from durable workflow telemetry."
+      },
+      "ToolExecutionSummaryItem": {
+        "properties": {
+          "execution_id": {
+            "type": "string",
+            "title": "Execution Id"
+          },
+          "attempt_sequence": {
+            "type": "integer",
+            "title": "Attempt Sequence"
+          },
+          "downstream_idempotency_key": {
+            "type": "string",
+            "title": "Downstream Idempotency Key"
+          },
+          "dispatched_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Dispatched At"
+          },
+          "responded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responded At"
+          },
+          "result_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Class"
+          },
+          "outcome_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome Ref"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "execution_id",
+          "attempt_sequence",
+          "downstream_idempotency_key",
+          "dispatched_at"
+        ],
+        "title": "ToolExecutionSummaryItem",
+        "description": "Redacted execution attempt metadata for recovery inspection."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

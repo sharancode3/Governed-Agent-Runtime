@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2128" height="852" viewBox="0 0 1064 426" role="img" aria-labelledby="diagram-title diagram-desc">
+  <title id="diagram-title">Governed Agent Runtime application architecture</title>
+  <desc id="diagram-desc">Exact wide architecture diagram of the implemented GAR backend, planned web UI, governed action path, approval decisions, recovery, PostgreSQL, and telemetry.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#25364a"/></marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b42318"/></marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#172b3a}
+      .outer{fill:#f8fbff;stroke:#1c548f;stroke-width:1.35}
+      .actor{fill:#e8f7e9;stroke:#426b4e;stroke-width:1}
+      .planned{fill:#f5f0ff;stroke:#8056c7;stroke-width:1.3;stroke-dasharray:5 3}
+      .api{fill:#eaf3ff;stroke:#4875a9;stroke-width:1}
+      .domain{fill:#eff6ff;stroke:#5b7ea4;stroke-width:1}
+      .policy{fill:#fff4bd;stroke:#9a7a17;stroke-width:1}
+      .dependency{fill:#eeeaff;stroke:#7162a8;stroke-width:1}
+      .tool{fill:#e8f7e9;stroke:#4e8054;stroke-width:1}
+      .deny{fill:#ffe5e3;stroke:#b42318;stroke-width:1.15}
+      .storage{fill:#efedff;stroke:#7162a8;stroke-width:1}
+      .card{fill:#fff;stroke:#8798a8;stroke-width:.8}
+      .line{fill:none;stroke:#25364a;stroke-width:1.2;marker-end:url(#arrow)}
+      .both{fill:none;stroke:#25364a;stroke-width:1.1;marker-start:url(#arrow);marker-end:url(#arrow)}
+      .red{fill:none;stroke:#b42318;stroke-width:1.3;marker-end:url(#arrow-red)}
+      .h{font-size:9px;font-weight:700}
+      .t{font-size:7.7px}
+      .s{font-size:6.8px}
+      .xs{font-size:6.1px}
+    </style>
+  </defs>
+  <rect width="1064" height="426" fill="#fff"/>
+
+  <!-- External actors and planned client -->
+  <path class="line" d="M84 104H91V164H96"/>
+  <path class="line" d="M84 164H96"/>
+  <path class="line" d="M84 224H91V164"/>
+  <rect class="actor" x="8" y="83" width="76" height="42" rx="6"/>
+  <text class="t" x="46" y="108" text-anchor="middle" font-weight="700">Requester</text>
+  <rect class="actor" x="8" y="143" width="76" height="42" rx="6"/>
+  <text class="t" x="46" y="168" text-anchor="middle" font-weight="700">Approver</text>
+  <rect class="actor" x="8" y="203" width="76" height="42" rx="6"/>
+  <text class="t" x="46" y="228" text-anchor="middle" font-weight="700">Operator</text>
+  <rect class="planned" x="96" y="138" width="66" height="52" rx="6"/>
+  <text class="t" x="129" y="158" text-anchor="middle" font-weight="700">Web UI</text>
+  <text class="s" x="129" y="173" text-anchor="middle">planned</text>
+
+  <!-- Implemented backend trust boundary -->
+  <rect class="outer" x="169" y="37" width="887" height="306" rx="8"/>
+  <text class="h" x="182" y="53">GAR BACKEND · IMPLEMENTED P0 + SELECTED P1</text>
+  <path class="line" d="M162 164H179"/>
+
+  <!-- API layer -->
+  <rect class="api" x="180" y="64" width="126" height="252" rx="7"/>
+  <text class="h" x="243" y="81" text-anchor="middle">FastAPI API</text>
+  <text class="s" x="243" y="93" text-anchor="middle">single modular application</text>
+  <rect class="card" x="188" y="102" width="110" height="38" rx="5"/>
+  <text class="t" x="243" y="125" text-anchor="middle">Agents &amp; Runs</text>
+  <rect class="card" x="188" y="146" width="110" height="38" rx="5"/>
+  <text class="t" x="243" y="169" text-anchor="middle">Approvals</text>
+  <rect class="card" x="188" y="190" width="110" height="62" rx="5"/>
+  <text class="t" x="243" y="210" text-anchor="middle" font-weight="700">Admin APIs</text>
+  <text class="xs" x="243" y="224" text-anchor="middle">Profiles • Scorecard</text>
+  <text class="xs" x="243" y="237" text-anchor="middle">Recovery</text>
+  <text class="xs" x="243" y="276" text-anchor="middle">Typed request / response</text>
+  <text class="xs" x="243" y="288" text-anchor="middle">contracts</text>
+
+  <!-- Domain and orchestration layer -->
+  <rect class="domain" x="314" y="64" width="185" height="252" rx="7"/>
+  <text class="h" x="406.5" y="81" text-anchor="middle">Domain &amp; Orchestration</text>
+  <rect class="card" x="322" y="91" width="169" height="43" rx="5"/>
+  <text class="t" x="406.5" y="107" text-anchor="middle" font-weight="700">Principal &amp; Request Validation</text>
+  <text class="xs" x="406.5" y="122" text-anchor="middle">Identity is server-created</text>
+  <rect class="card" x="322" y="140" width="169" height="45" rx="5"/>
+  <text class="t" x="406.5" y="157" text-anchor="middle" font-weight="700">Profile Registry</text>
+  <text class="xs" x="406.5" y="173" text-anchor="middle">Authorized profile • version pinned</text>
+  <rect class="card" x="322" y="191" width="169" height="57" rx="5"/>
+  <text class="t" x="406.5" y="208" text-anchor="middle" font-weight="700">Run State Machine</text>
+  <text class="xs" x="406.5" y="224" text-anchor="middle">Python workflow • durable state</text>
+  <text class="xs" x="406.5" y="237" text-anchor="middle">P0 turn &amp; proposal budgets</text>
+  <rect class="policy" x="339" y="255" width="135" height="42" rx="5"/>
+  <text class="t" x="406.5" y="272" text-anchor="middle" font-weight="700">Model Adapter</text>
+  <text class="xs" x="406.5" y="286" text-anchor="middle">Provider behind adapter</text>
+  <path class="line" d="M306 117H322"/>
+  <path class="line" d="M406 134V140"/>
+  <path class="line" d="M406 185V191"/>
+  <path class="line" d="M406 248V254"/>
+
+  <!-- External model provider -->
+  <rect class="policy" x="354" y="5" width="105" height="27" rx="5"/>
+  <text class="t" x="406.5" y="22" text-anchor="middle" font-weight="700">LLM Provider</text>
+  <path class="line" d="M407 255V33"/>
+  <path class="line" d="M459 18H486V73H508"/>
+  <text class="xs" x="468" y="48">untrusted proposal</text>
+
+  <!-- Independent policy enforcement and OPA service -->
+  <rect class="policy" x="507" y="64" width="179" height="112" rx="7"/>
+  <text class="h" x="596.5" y="82" text-anchor="middle">Policy Enforcement Point</text>
+  <rect x="516" y="91" width="161" height="21" rx="4" fill="#fffdf2" stroke="#b09a55" stroke-width=".7"/>
+  <text class="s" x="524" y="105" font-weight="700">1</text>
+  <text class="s" x="541" y="105">Strict schema validation</text>
+  <rect x="516" y="117" width="161" height="21" rx="4" fill="#fffdf2" stroke="#b09a55" stroke-width=".7"/>
+  <text class="s" x="524" y="131" font-weight="700">2</text>
+  <text class="s" x="541" y="131">Registered capability check</text>
+  <rect x="516" y="143" width="161" height="21" rx="4" fill="#fffdf2" stroke="#b09a55" stroke-width=".7"/>
+  <text class="s" x="524" y="157" font-weight="700">3</text>
+  <text class="s" x="541" y="157">OPA / Rego authorization</text>
+  <rect class="dependency" x="548" y="190" width="96" height="38" rx="5"/>
+  <text class="t" x="596" y="205" text-anchor="middle" font-weight="700">OPA / Rego</text>
+  <text class="xs" x="596" y="218" text-anchor="middle">separate • fail closed</text>
+  <path class="both" d="M596 176V189"/>
+
+  <!-- OPA allow and approval decision -->
+  <polygon points="773,76 824,105 773,134 722,105" fill="#eaf3ff" stroke="#4c6f94" stroke-width="1"/>
+  <text class="s" x="773" y="102" text-anchor="middle" font-weight="700">Approval</text>
+  <text class="s" x="773" y="113" text-anchor="middle" font-weight="700">required?</text>
+  <path class="line" d="M686 105H722"/>
+  <text class="xs" x="695" y="96">OPA ALLOW</text>
+
+  <!-- Required approval; explicit success and failure semantics -->
+  <rect class="policy" x="699" y="151" width="157" height="76" rx="6"/>
+  <text class="t" x="777.5" y="168" text-anchor="middle" font-weight="700">APPROVAL PENDING</text>
+  <text class="xs" x="777.5" y="183" text-anchor="middle">Human reviews exact action digest</text>
+  <text class="xs" x="777.5" y="196" text-anchor="middle">Revalidate before dispatch</text>
+  <text class="xs" x="777.5" y="213" text-anchor="middle">Reject • expiry • mismatch → deny</text>
+  <path class="line" d="M773 134V150"/>
+  <text class="xs" x="780" y="145">YES</text>
+
+  <!-- Dispatch occurs directly when approval is not required, or after successful approval -->
+  <rect class="tool" x="866" y="147" width="65" height="34" rx="5"/>
+  <text class="t" x="898.5" y="168" text-anchor="middle" font-weight="700">DISPATCH</text>
+  <path class="line" d="M824 105H843V164H865"/>
+  <text class="xs" x="830" y="98">NO</text>
+  <path class="line" d="M856 188H860V164H865"/>
+  <text class="xs" x="855" y="199">approved + revalidated</text>
+
+  <!-- Synthetic tools and outcome handling -->
+  <rect class="tool" x="940" y="72" width="99" height="48" rx="6"/>
+  <text class="t" x="989.5" y="90" text-anchor="middle" font-weight="700">Allowlisted</text>
+  <text class="t" x="989.5" y="103" text-anchor="middle" font-weight="700">Tool Adapter</text>
+  <text class="xs" x="989.5" y="114" text-anchor="middle">synthetic tools only</text>
+  <path class="line" d="M931 164H935V96H939"/>
+  <polygon points="989,132 1030,155 989,178 948,155" fill="#eaf3ff" stroke="#4c6f94" stroke-width="1"/>
+  <text class="xs" x="989" y="153" text-anchor="middle" font-weight="700">Outcome</text>
+  <text class="xs" x="989" y="164" text-anchor="middle" font-weight="700">known?</text>
+  <path class="line" d="M989 120V131"/>
+  <rect class="tool" x="866" y="207" width="79" height="42" rx="5"/>
+  <text class="xs" x="905.5" y="222" text-anchor="middle" font-weight="700">Known result</text>
+  <text class="xs" x="905.5" y="235" text-anchor="middle">persist + audit</text>
+  <path class="line" d="M948 155H905V206"/>
+  <text class="xs" x="926" y="149">YES</text>
+  <rect class="tool" x="952" y="207" width="87" height="36" rx="5"/>
+  <text class="xs" x="995.5" y="222" text-anchor="middle" font-weight="700">Unknown result</text>
+  <text class="xs" x="995.5" y="235" text-anchor="middle">reconcile before retry</text>
+  <path class="line" d="M1030 155H1041V201H996V206"/>
+  <text class="xs" x="1022" y="149">NO</text>
+  <rect class="tool" x="952" y="252" width="87" height="34" rx="5"/>
+  <text class="xs" x="995.5" y="267" text-anchor="middle" font-weight="700">If unresolved:</text>
+  <text class="xs" x="995.5" y="279" text-anchor="middle">operator resolution</text>
+  <path class="line" d="M996 243V251"/>
+
+  <!-- Denial paths are isolated from dispatch -->
+  <rect class="deny" x="700" y="278" width="157" height="35" rx="5"/>
+  <text class="t" x="778.5" y="300" text-anchor="middle" font-weight="700" fill="#9d1c14">DENY + AUDIT</text>
+  <path class="red" d="M520 176V261H700V295"/>
+  <text class="xs" x="533" y="254" fill="#9d1c14">schema / capability / policy failure</text>
+  <path class="red" d="M777 227V277"/>
+
+  <!-- Durable state and telemetry -->
+  <rect class="storage" x="314" y="353" width="329" height="51" rx="6"/>
+  <text class="h" x="478.5" y="372" text-anchor="middle">PostgreSQL</text>
+  <text class="s" x="478.5" y="389" text-anchor="middle">Runs • Profile versions • Approvals • Events • Idempotency</text>
+  <path class="line" d="M406 316V329H478V352"/>
+  <path class="line" d="M905 249V329H642V352"/>
+  <path class="line" d="M996 286V337H642"/>
+  <rect class="storage" x="656" y="353" width="229" height="51" rx="6"/>
+  <text class="h" x="770.5" y="372" text-anchor="middle">Telemetry</text>
+  <text class="s" x="770.5" y="389" text-anchor="middle">Correlated traces / metrics • redacted content</text>
+  <path class="line" d="M596 228V335H770V352"/>
+
+  <!-- Implementation status -->
+  <rect x="899" y="353" width="140" height="51" rx="6" fill="#fff" stroke="#758493" stroke-width=".8"/>
+  <rect x="908" y="363" width="14" height="9" rx="2" fill="#eaf3ff" stroke="#4875a9" stroke-width=".8"/>
+  <text class="xs" x="927" y="371">Implemented</text>
+  <rect x="908" y="380" width="14" height="9" rx="2" fill="#f5f0ff" stroke="#8056c7" stroke-width=".8" stroke-dasharray="3 2"/>
+  <text class="xs" x="927" y="388">Planned</text>
+</svg>
