@@ -21,6 +21,12 @@ class LivenessResponse(BaseModel):
     build_version: str
 
 
+@router.api_route("/", methods=["GET", "HEAD"], response_model=LivenessResponse, include_in_schema=False)
+def get_root_health(request: Request) -> LivenessResponse:
+    """Serve lightweight liveness metadata on / for platform and uptime probes."""
+    return get_health_live(request)
+
+
 @router.get("/health/live", response_model=LivenessResponse)
 def get_health_live(request: Request) -> LivenessResponse:
     """Confirm the API process is alive."""
