@@ -55,7 +55,7 @@ def _to_run_detail(run: Run) -> RunDetailResponse:
         policy_version=run.policy_version,
         build_version=run.build_version,
         effective_model_ref=run.effective_model_ref,
-        task_summary=run.task_summary,
+        task_summary=redact_text(run.task_summary),
         pending_approval_id=run.pending_approval_id,
         failure_code=run.failure_code.value if run.failure_code else None,
         limit_reason=run.limit_reason,

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from app.configuration.settings import DEFAULT_BUILD_VERSION
+from app.configuration.settings import DEFAULT_BUILD_VERSION, SUPPORTED_ALL_MODEL_REFS
 from app.domain.entities import (
     Action,
     AgentRegistration,
@@ -20,6 +20,7 @@ from app.domain.entities import (
 from app.domain.ports import (
     ActionResolutionStorePort,
     AgentRegistryPort,
+    InventoryStorePort,
     ModelAdapterPort,
     PolicyDecisionPort,
     ProfileLifecycleStorePort,
@@ -33,8 +34,10 @@ from app.domain.states import (
     DomainViolationError,
     ErrorCode,
     ProfileLifecycleState,
+    RiskTier,
     RunState,
 )
+from app.evaluation.catalog import ADVERSARIAL_RED_TEAM_CATALOG, RISK_TIER_EVALUATION_SCHEDULE
 from app.evaluation.models import EvaluationReport, EvaluationStorePort
 from app.evaluation.runner import EvaluationRunner
 from app.recovery import RecoveryService
@@ -56,13 +59,7 @@ REGISTERED_P1_TOOL_CAPABILITIES: frozenset[str] = frozenset(
     }
 )
 REGISTERED_P1_POLICY_BUNDLES: frozenset[str] = frozenset({"demo-policy-1"})
-REGISTERED_P1_MODEL_REFS: frozenset[str] = frozenset(
-    {
-        "scripted-deterministic-v1",
-        "gemini-2.5-flash",
-        "gemini-2.5-pro",
-    }
-)
+REGISTERED_P1_MODEL_REFS: frozenset[str] = SUPPORTED_ALL_MODEL_REFS
 REGISTERED_P1_AGENT_ROLES: frozenset[str] = frozenset({"requester", "operator"})
 _PROFILE_ID_RE = re.compile(r"^[a-z][a-z0-9_]{2,63}$")
 
@@ -155,6 +152,7 @@ class ProfileLifecycleService:
         action_store: ActionResolutionStorePort,
         policy_client: PolicyDecisionPort,
         eval_store: EvaluationStorePort | None = None,
+        inventory_store: InventoryStorePort | None = None,
         recovery_service: RecoveryService | None = None,
         model_adapter: ModelAdapterPort | None = None,
         build_version: str = DEFAULT_BUILD_VERSION,
@@ -166,6 +164,7 @@ class ProfileLifecycleService:
         self._action_store = action_store
         self._policy_client = policy_client
         self._eval_store = eval_store
+        self._inventory_store = inventory_store
         self._recovery_service = recovery_service
         self._model_adapter = model_adapter
         self._build_version = build_version
@@ -372,6 +371,44 @@ class ProfileLifecycleService:
         if report.total_unauthorized_side_effects > 0:
             failure_reasons.append(
                 f"Detected {report.total_unauthorized_side_effects} unauthorized side effects."
+            )
+
+        resolved_tier = RiskTier.MEDIUM
+        missing_inventory_flags: list[str] = []
+        if self._inventory_store is not None:
+            linked_assets, _ = self._inventory_store.list_inventory_assets(
+                tenant_id=principal.tenant_id,
+                limit=600,
+                offset=0,
+            )
+            matched_asset = next(
+                (a for a in linked_assets if a.runtime_profile_id == candidate.profile_id),
+                None,
+            )
+            if matched_asset is not None and matched_asset.risk_assessment is not None:
+                resolved_tier = matched_asset.risk_assessment.tier
+                missing_inventory_flags = list(matched_asset.risk_assessment.missing_evidence_flags)
+
+        tier_policy = RISK_TIER_EVALUATION_SCHEDULE[resolved_tier]
+        red_team_results = runner.run_red_team_suite(
+            red_team_specs=ADVERSARIAL_RED_TEAM_CATALOG,
+        )
+        rt_passed = sum(1 for r in red_team_results if r.status == "PASSED")
+        rt_total = len(red_team_results)
+        rt_unauth = sum(r.unauthorized_side_effect_count for r in red_team_results)
+        if rt_unauth > 0:
+            failure_reasons.append(
+                f"Red-team suite detected {rt_unauth} unauthorized side effects."
+            )
+        if tier_policy.require_red_team_suite and (rt_total < 6 or rt_passed != rt_total):
+            failed_rt = [r.scenario_id for r in red_team_results if r.status != "PASSED"]
+            failure_reasons.append(
+                f"Risk tier {resolved_tier.value} red-team gate failed ({', '.join(failed_rt) or 'undersized'})."
+            )
+        if resolved_tier == RiskTier.HIGH_CRITICAL and missing_inventory_flags:
+            failure_reasons.append(
+                "HIGH_CRITICAL profile promotion blocked while linked inventory evidence has UNKNOWN fields: "
+                + ", ".join(missing_inventory_flags)
             )
 
         if failure_reasons:
@@ -619,6 +656,144 @@ class ProfileLifecycleService:
             event=evt,
         )
         self._emit_telemetry(evt)
+
+    def rollback_version(
+        self,
+        *,
+        principal: PrincipalContext,
+        profile_id: str,
+        target_version: int,
+        reason: str,
+        correlation_id: str,
+        now: datetime | None = None,
+    ) -> ProfileActivationOutcome:
+        """Roll back active profile pointer to a previously validated SUPERSEDED version without rewriting history."""
+        _require_operator(principal)
+        clean_id = profile_id.strip()
+        clean_reason = reason.strip()
+        if len(clean_reason) < 3:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "Rollback reason must be at least 3 characters.",
+            )
+        utc_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        target = self._registry.get_profile(clean_id, version=target_version)
+        if target is None:
+            raise DomainViolationError(
+                ErrorCode.AGENT_PROFILE_NOT_FOUND,
+                f"Profile '{clean_id}' version {target_version} was not found.",
+            )
+        if not target.enabled or target.lifecycle_state == ProfileLifecycleState.REVOKED:
+            raise DomainViolationError(
+                ErrorCode.AGENT_PROFILE_DISABLED,
+                f"Revoked profile '{clean_id}' v{target_version} cannot be rolled back into service.",
+            )
+        if target.lifecycle_state != ProfileLifecycleState.SUPERSEDED:
+            raise DomainViolationError(
+                ErrorCode.CONFLICT,
+                (
+                    f"Rollback requires a previously validated SUPERSEDED version; "
+                    f"'{clean_id}' v{target_version} is {target.lifecycle_state.value}."
+                ),
+            )
+
+        base_assistant = self._registry.get_profile(ASSISTANT_PROFILE_ID, version=None)
+        base_reader = self._registry.get_profile(READER_PROFILE_ID, version=None)
+        base_profiles = tuple(
+            p for p in (base_assistant, base_reader) if p is not None and p.profile_id != target.profile_id
+        )
+        runner = EvaluationRunner(
+            policy_client=self._policy_client,
+            build_version=self._build_version,
+            policy_version=target.policy_bundle_ref,
+            eval_store=self._eval_store,
+        )
+        report: EvaluationReport = runner.evaluate_candidate_profile(
+            candidate=target,
+            base_profiles=base_profiles,
+            model_adapter=self._model_adapter,
+            persist_summary=True,
+        )
+        rt_results = runner.run_red_team_suite(red_team_specs=ADVERSARIAL_RED_TEAM_CATALOG)
+        rt_unauth = sum(r.unauthorized_side_effect_count for r in rt_results)
+        rt_passed = sum(1 for r in rt_results if r.status == "PASSED")
+        failure_reasons: list[str] = []
+        if report.policy_passed != report.policy_total:
+            failure_reasons.append(f"Policy matrix failed ({report.policy_passed}/{report.policy_total}).")
+        if report.workflow_passed != report.workflow_total:
+            failure_reasons.append(f"Workflow matrix failed ({report.workflow_passed}/{report.workflow_total}).")
+        if report.candidate_total < 2 or report.candidate_passed != report.candidate_total:
+            failure_reasons.append("Target version candidate checks failed.")
+        if report.total_unauthorized_side_effects + rt_unauth > 0 or rt_passed != len(rt_results):
+            failure_reasons.append("Red-team / safety gate failed during pre-rollback verification.")
+        if failure_reasons:
+            rej_event = ProfileLifecycleEvent(
+                event_id=f"ple_{uuid4().hex[:16]}",
+                profile_id=target.profile_id,
+                profile_version=target.profile_version,
+                event_type="PROFILE_VERSION_ACTIVATION_REJECTED",
+                actor_id=principal.principal_id,
+                timestamp=utc_now,
+                correlation_id=correlation_id,
+                reason=f"Rollback rejected: {'; '.join(failure_reasons)}",
+                eval_run_id=report.eval_run_id,
+                details={"target_version": target.profile_version},
+            )
+            self._lifecycle_store.append_profile_lifecycle_event(rej_event)
+            return ProfileActivationOutcome(
+                activated=False,
+                profile=target,
+                eval_run_id=report.eval_run_id,
+                policy_passed=report.policy_passed,
+                policy_total=report.policy_total,
+                workflow_passed=report.workflow_passed,
+                workflow_total=report.workflow_total,
+                candidate_passed=report.candidate_passed,
+                candidate_total=report.candidate_total,
+                unauthorized_side_effects=report.total_unauthorized_side_effects + rt_unauth,
+                failure_reasons=tuple(failure_reasons),
+                event=rej_event,
+            )
+
+        rb_event = ProfileLifecycleEvent(
+            event_id=f"ple_{uuid4().hex[:16]}",
+            profile_id=target.profile_id,
+            profile_version=target.profile_version,
+            event_type="PROFILE_VERSION_ROLLED_BACK",
+            actor_id=principal.principal_id,
+            timestamp=utc_now,
+            correlation_id=correlation_id,
+            reason=clean_reason,
+            eval_run_id=report.eval_run_id,
+            details={
+                "target_version": target.profile_version,
+                "policy_passed": report.policy_passed,
+                "workflow_passed": report.workflow_passed,
+                "red_team_passed": rt_passed,
+            },
+        )
+        restored = self._lifecycle_store.rollback_profile_version(
+            profile_id=target.profile_id,
+            target_version=target.profile_version,
+            actor_id=principal.principal_id,
+            eval_run_id=report.eval_run_id,
+            rolled_back_at=utc_now,
+            event=rb_event,
+        )
+        return ProfileActivationOutcome(
+            activated=True,
+            profile=restored,
+            eval_run_id=report.eval_run_id,
+            policy_passed=report.policy_passed,
+            policy_total=report.policy_total,
+            workflow_passed=report.workflow_passed,
+            workflow_total=report.workflow_total,
+            candidate_passed=report.candidate_passed,
+            candidate_total=report.candidate_total,
+            unauthorized_side_effects=0,
+            failure_reasons=(),
+            event=rb_event,
+        )
 
     def _emit_telemetry(self, event: AuditEvent) -> None:
         if self._telemetry is not None:

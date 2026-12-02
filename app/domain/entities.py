@@ -14,16 +14,34 @@ from app.domain.states import (
     TERMINAL_RUN_STATES,
     ActionState,
     ApprovalState,
+    BreakerState,
+    BusinessCriticality,
+    DataSensitivity,
     DecisionOutcome,
     DecisionSource,
+    DeploymentStatus,
     DomainViolationError,
     ErrorCode,
+    ExternalExposure,
+    FeedbackRating,
+    GuardrailPostureStatus,
+    HumanReviewDecision,
+    IncidentSeverity,
+    IncidentState,
+    IncidentTriggerType,
+    InventoryLifecycleState,
     ManualResolutionOutcome,
+    OnlineSampleStatus,
+    PermissionBreadth,
     ProfileLifecycleState,
+    RiskTier,
     RunState,
+    SideEffectImpact,
+    TelemetryOutcomeCategory,
     ToolResultClass,
     validate_action_transition,
     validate_approval_transition,
+    validate_inventory_transition,
     validate_run_transition,
 )
 
@@ -131,10 +149,13 @@ class PrincipalContext:
 
 @dataclass(frozen=True)
 class RunBudget:
-    """Positive P0 limits enforced before model requests and action proposals."""
+    """Positive P0 limits (turns/proposals) plus optional Phase 05 measurable token/time/cost caps."""
 
     max_model_turns: int
     max_action_proposals: int
+    max_total_tokens: int | None = None
+    max_elapsed_seconds: int | None = None
+    max_estimated_cost_usd: float | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -147,6 +168,29 @@ class RunBudget:
             "max_action_proposals",
             _require_positive_int(self.max_action_proposals, "max_action_proposals"),
         )
+        if self.max_total_tokens is not None:
+            object.__setattr__(
+                self,
+                "max_total_tokens",
+                _require_positive_int(self.max_total_tokens, "max_total_tokens"),
+            )
+        if self.max_elapsed_seconds is not None:
+            object.__setattr__(
+                self,
+                "max_elapsed_seconds",
+                _require_positive_int(self.max_elapsed_seconds, "max_elapsed_seconds"),
+            )
+        if self.max_estimated_cost_usd is not None:
+            if (
+                isinstance(self.max_estimated_cost_usd, bool)
+                or not isinstance(self.max_estimated_cost_usd, (int, float))
+                or float(self.max_estimated_cost_usd) <= 0.0
+            ):
+                raise DomainViolationError(
+                    ErrorCode.VALIDATION_ERROR,
+                    "max_estimated_cost_usd must be a positive number.",
+                )
+            object.__setattr__(self, "max_estimated_cost_usd", float(self.max_estimated_cost_usd))
 
 
 @dataclass(frozen=True)
@@ -372,6 +416,8 @@ class ModelTurnResult:
     input_tokens: int | None = None
     output_tokens: int | None = None
     latency_ms: int | None = None
+    measurement_source: str | None = None
+    provider_cost_usd: float | None = None
 
 
 @dataclass(frozen=True)
@@ -987,3 +1033,933 @@ class ActionResolution:
         object.__setattr__(
             self, "correlation_id", _require_non_empty(self.correlation_id, "correlation_id")
         )
+
+
+def normalize_known_or_unknown(value: str | None) -> str:
+    """Normalize blank or 'unknown' metadata values explicitly to 'UNKNOWN' without guessing."""
+    if value is None:
+        return "UNKNOWN"
+    cleaned = value.strip()
+    if not cleaned or cleaned.lower() == "unknown":
+        return "UNKNOWN"
+    return cleaned
+
+
+@dataclass(frozen=True)
+class RiskControls:
+    """Concrete governance controls derived from a RiskTier; never grants runtime permissions."""
+
+    assessment_cadence: str
+    online_sampling_pct: int
+    deployment_gate: str
+    human_review_rule: str
+    containment_authority: str
+    fallback_policy: str
+    grants_runtime_permission: bool = False
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "assessment_cadence",
+            _require_non_empty(self.assessment_cadence, "assessment_cadence"),
+        )
+        if (
+            isinstance(self.online_sampling_pct, bool)
+            or not isinstance(self.online_sampling_pct, int)
+            or self.online_sampling_pct < 0
+            or self.online_sampling_pct > 100
+        ):
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "online_sampling_pct must be between 0 and 100.",
+            )
+        object.__setattr__(
+            self, "deployment_gate", _require_non_empty(self.deployment_gate, "deployment_gate")
+        )
+        object.__setattr__(
+            self,
+            "human_review_rule",
+            _require_non_empty(self.human_review_rule, "human_review_rule"),
+        )
+        object.__setattr__(
+            self,
+            "containment_authority",
+            _require_non_empty(self.containment_authority, "containment_authority"),
+        )
+        object.__setattr__(
+            self, "fallback_policy", _require_non_empty(self.fallback_policy, "fallback_policy")
+        )
+        if self.grants_runtime_permission is not False:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "Risk tier controls must never grant runtime permissions.",
+            )
+
+
+@dataclass(frozen=True)
+class RiskTierAssessment:
+    """Deterministic, auditable three-tier risk evaluation bound to a rubric version."""
+
+    tier: RiskTier
+    rule_version: str
+    score: int
+    rationale: tuple[str, ...]
+    missing_evidence_flags: tuple[str, ...]
+    requires_manual_review: bool
+    controls: RiskControls
+    evaluated_at: datetime
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "rule_version", _require_non_empty(self.rule_version, "rule_version")
+        )
+        object.__setattr__(self, "score", _require_non_negative_int(self.score, "score"))
+        if not self.rationale:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "RiskTierAssessment.rationale must explain at least one classification factor.",
+            )
+        object.__setattr__(
+            self,
+            "rationale",
+            tuple(_require_non_empty(r, "rationale_item") for r in self.rationale),
+        )
+        object.__setattr__(
+            self,
+            "missing_evidence_flags",
+            tuple(_require_non_empty(f, "missing_evidence_flag") for f in self.missing_evidence_flags),
+        )
+        if not isinstance(self.requires_manual_review, bool):
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "requires_manual_review must be a boolean.",
+            )
+        if self.missing_evidence_flags and self.tier == RiskTier.LOW:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "Missing critical evidence cannot be classified as LOW risk.",
+            )
+        object.__setattr__(
+            self, "evaluated_at", _require_utc_datetime(self.evaluated_at, "evaluated_at")
+        )
+
+
+@dataclass(frozen=True)
+class GuardrailControlPosture:
+    """Evidence-linked verification status for one named governance/guardrail dimension."""
+
+    control_name: str
+    status: GuardrailPostureStatus
+    evidence_source: str | None = None
+    evidence_ref: str | None = None
+    assessed_at: datetime | None = None
+    assessor_version: str | None = None
+    scope: str | None = None
+    is_synthetic: bool = True
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "control_name", _require_non_empty(self.control_name, "control_name")
+        )
+        if not isinstance(self.status, GuardrailPostureStatus):
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                f"status must be GuardrailPostureStatus, got '{self.status}'.",
+            )
+        if self.assessed_at is not None:
+            object.__setattr__(
+                self, "assessed_at", _require_utc_datetime(self.assessed_at, "assessed_at")
+            )
+
+
+@dataclass(frozen=True)
+class GuardrailPostureEvidence:
+    """Structured fleet guardrail posture summary strictly separated from runtime authorization."""
+
+    posture_rule_version: str
+    overall_status: GuardrailPostureStatus
+    is_synthetic: bool
+    verification_provenance: str
+    freshness_ttl_hours: int
+    is_stale: bool
+    controls: tuple[GuardrailControlPosture, ...]
+    unverified_or_stale_controls: tuple[str, ...] = ()
+    assessed_at: datetime | None = None
+    assessor_version: str | None = None
+    grants_runtime_permission: bool = False
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "posture_rule_version",
+            _require_non_empty(self.posture_rule_version, "posture_rule_version"),
+        )
+        object.__setattr__(
+            self,
+            "verification_provenance",
+            _require_non_empty(self.verification_provenance, "verification_provenance"),
+        )
+        if self.freshness_ttl_hours < 1:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "freshness_ttl_hours must be positive.",
+            )
+        if self.assessed_at is not None:
+            object.__setattr__(
+                self, "assessed_at", _require_utc_datetime(self.assessed_at, "assessed_at")
+            )
+        if self.grants_runtime_permission is not False:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "Guardrail posture evidence must never grant runtime permissions.",
+            )
+
+
+@dataclass
+class InventoryAsset:
+    """Canonical heterogeneous fleet inventory record separate from executable AgentRegistration."""
+
+    asset_id: str
+    tenant_id: str
+    display_name: str
+    owner: str
+    purpose: str
+    domain: str
+    business_criticality: BusinessCriticality
+    provider: str
+    model_name: str
+    model_version: str
+    framework: str
+    tools_capabilities: tuple[str, ...]
+    data_sources: tuple[str, ...]
+    data_sensitivity: DataSensitivity
+    permissions: PermissionBreadth
+    permission_scope: str
+    environment: str
+    deployment_status: DeploymentStatus
+    external_exposure: ExternalExposure
+    side_effect_impact: SideEffectImpact
+    discovery_source: str
+    is_synthetic: bool
+    last_seen_at: datetime
+    lifecycle_state: InventoryLifecycleState
+    runtime_profile_id: str | None = None
+    provenance: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
+    risk_assessment: RiskTierAssessment | None = None
+    guardrail_posture: GuardrailPostureEvidence | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+    def __post_init__(self) -> None:
+        self.asset_id = _require_non_empty(self.asset_id, "asset_id")
+        self.tenant_id = _require_non_empty(self.tenant_id, "tenant_id")
+        self.display_name = _require_non_empty(self.display_name, "display_name")
+        self.owner = normalize_known_or_unknown(self.owner)
+        self.purpose = _require_non_empty(self.purpose, "purpose")
+        self.domain = _require_non_empty(self.domain, "domain")
+        self.provider = normalize_known_or_unknown(self.provider)
+        self.model_name = normalize_known_or_unknown(self.model_name)
+        self.model_version = normalize_known_or_unknown(self.model_version)
+        self.framework = normalize_known_or_unknown(self.framework)
+        self.permission_scope = normalize_known_or_unknown(self.permission_scope)
+        self.environment = normalize_known_or_unknown(self.environment)
+        self.discovery_source = _require_non_empty(self.discovery_source, "discovery_source")
+        if self.is_synthetic is not True:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "Inventory assets in this prototype must be explicitly flagged is_synthetic=True.",
+            )
+        self.last_seen_at = _require_utc_datetime(self.last_seen_at, "last_seen_at")
+        self.tools_capabilities = tuple(
+            _require_non_empty(item, "tool_capability") for item in self.tools_capabilities
+        )
+        self.data_sources = tuple(
+            _require_non_empty(item, "data_source") for item in self.data_sources
+        )
+        if self.runtime_profile_id is not None:
+            self.runtime_profile_id = _require_non_empty(
+                self.runtime_profile_id, "runtime_profile_id"
+            )
+        self.provenance = _freeze_value(self.provenance, "provenance")
+        if self.created_at is not None:
+            self.created_at = _require_utc_datetime(self.created_at, "created_at")
+        if self.updated_at is not None:
+            self.updated_at = _require_utc_datetime(self.updated_at, "updated_at")
+
+    def is_executable_runtime_profile(self) -> bool:
+        """True only when explicitly onboarded/active with a bound GAR runtime profile."""
+        return (
+            self.runtime_profile_id is not None
+            and self.lifecycle_state
+            in {InventoryLifecycleState.ONBOARDED, InventoryLifecycleState.ACTIVE}
+        )
+
+    def transition_to(
+        self,
+        target: InventoryLifecycleState,
+        *,
+        runtime_profile_id: str | None = None,
+        now: datetime,
+    ) -> None:
+        """Validate lifecycle transition and enforce onboarding profile-binding constraints."""
+        utc_now = _require_utc_datetime(now, "now")
+        validate_inventory_transition(self.lifecycle_state, target)
+        resolved_profile = (
+            _require_non_empty(runtime_profile_id, "runtime_profile_id")
+            if runtime_profile_id is not None
+            else self.runtime_profile_id
+        )
+        if target in {InventoryLifecycleState.ONBOARDED, InventoryLifecycleState.ACTIVE}:
+            if not resolved_profile:
+                raise DomainViolationError(
+                    ErrorCode.VALIDATION_ERROR,
+                    f"Transitioning inventory asset to {target.value} requires an onboarded runtime_profile_id.",
+                )
+        if target == InventoryLifecycleState.RETIRED:
+            self.deployment_status = DeploymentStatus.RETIRED
+        self.runtime_profile_id = resolved_profile
+        self.lifecycle_state = target
+        self.updated_at = utc_now
+
+
+@dataclass(frozen=True)
+class InventoryLifecycleEvent:
+    """Append-only governance audit record for inventory import, risk scoring, and lifecycle changes."""
+
+    event_id: str
+    asset_id: str
+    tenant_id: str
+    event_type: str
+    actor_id: str
+    timestamp: datetime
+    correlation_id: str
+    reason: str
+    details: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "event_id", _require_non_empty(self.event_id, "event_id"))
+        object.__setattr__(self, "asset_id", _require_non_empty(self.asset_id, "asset_id"))
+        object.__setattr__(self, "tenant_id", _require_non_empty(self.tenant_id, "tenant_id"))
+        object.__setattr__(self, "event_type", _require_non_empty(self.event_type, "event_type"))
+        object.__setattr__(self, "actor_id", _require_non_empty(self.actor_id, "actor_id"))
+        object.__setattr__(self, "timestamp", _require_utc_datetime(self.timestamp, "timestamp"))
+        object.__setattr__(
+            self, "correlation_id", _require_non_empty(self.correlation_id, "correlation_id")
+        )
+        object.__setattr__(self, "reason", _require_non_empty(self.reason, "reason"))
+        object.__setattr__(self, "details", _freeze_value(self.details, "details"))
+
+
+@dataclass(frozen=True)
+class TelemetryRecord:
+    """Versioned, allowlisted operational telemetry record linking runtime, risk, eval, and cost."""
+
+    record_id: str
+    schema_version: str
+    trace_id: str
+    span_id: str
+    correlation_id: str
+    tenant_id: str
+    category: str
+    event_type: str
+    actor_type: str
+    actor_id: str
+    outcome_category: TelemetryOutcomeCategory
+    event_time: datetime
+    ingested_at: datetime
+    asset_id: str | None = None
+    agent_profile_id: str | None = None
+    agent_profile_version: int | None = None
+    risk_tier: str | None = None
+    provider: str | None = None
+    model_ref: str | None = None
+    policy_version: str | None = None
+    build_version: str | None = None
+    eval_run_id: str | None = None
+    eval_version: str | None = None
+    incident_id: str | None = None
+    run_id: str | None = None
+    action_id: str | None = None
+    approval_id: str | None = None
+    tool_name: str | None = None
+    dependency_name: str | None = None
+    reason_code: str | None = None
+    error_code: str | None = None
+    latency_ms: int | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    attributes: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "record_id", _require_non_empty(self.record_id, "record_id"))
+        object.__setattr__(
+            self, "schema_version", _require_non_empty(self.schema_version, "schema_version")
+        )
+        object.__setattr__(self, "trace_id", _require_non_empty(self.trace_id, "trace_id"))
+        object.__setattr__(self, "span_id", _require_non_empty(self.span_id, "span_id"))
+        object.__setattr__(
+            self, "correlation_id", _require_non_empty(self.correlation_id, "correlation_id")
+        )
+        object.__setattr__(self, "tenant_id", _require_non_empty(self.tenant_id, "tenant_id"))
+        object.__setattr__(self, "category", _require_non_empty(self.category, "category"))
+        object.__setattr__(self, "event_type", _require_non_empty(self.event_type, "event_type"))
+        object.__setattr__(self, "actor_type", _require_non_empty(self.actor_type, "actor_type"))
+        object.__setattr__(self, "actor_id", _require_non_empty(self.actor_id, "actor_id"))
+        object.__setattr__(self, "event_time", _require_utc_datetime(self.event_time, "event_time"))
+        object.__setattr__(
+            self, "ingested_at", _require_utc_datetime(self.ingested_at, "ingested_at")
+        )
+        if self.latency_ms is not None:
+            object.__setattr__(
+                self, "latency_ms", _require_non_negative_int(self.latency_ms, "latency_ms")
+            )
+        if self.input_tokens is not None:
+            object.__setattr__(
+                self, "input_tokens", _require_non_negative_int(self.input_tokens, "input_tokens")
+            )
+        if self.output_tokens is not None:
+            object.__setattr__(
+                self,
+                "output_tokens",
+                _require_non_negative_int(self.output_tokens, "output_tokens"),
+            )
+        object.__setattr__(self, "attributes", _freeze_value(self.attributes, "attributes"))
+
+
+@dataclass(frozen=True)
+class RunFeedback:
+    """Bounded user/operator quality feedback tied to a governed run."""
+
+    feedback_id: str
+    run_id: str
+    tenant_id: str
+    principal_id: str
+    rating: FeedbackRating
+    category: str
+    comment: str | None
+    created_at: datetime
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "feedback_id", _require_non_empty(self.feedback_id, "feedback_id")
+        )
+        object.__setattr__(self, "run_id", _require_non_empty(self.run_id, "run_id"))
+        object.__setattr__(self, "tenant_id", _require_non_empty(self.tenant_id, "tenant_id"))
+        object.__setattr__(
+            self, "principal_id", _require_non_empty(self.principal_id, "principal_id")
+        )
+        object.__setattr__(self, "category", _require_non_empty(self.category, "category"))
+        object.__setattr__(self, "created_at", _require_utc_datetime(self.created_at, "created_at"))
+
+
+@dataclass(frozen=True)
+class OnlineEvalSample:
+    """Redacted, bounded post-run evaluation sample separated from offline deterministic suites."""
+
+    sample_id: str
+    eval_version: str
+    dataset_id: str
+    tenant_id: str
+    run_id: str
+    agent_profile_id: str
+    agent_profile_version: int
+    risk_tier: str
+    sampling_rate_pct: int
+    sampling_reason: str
+    redacted_task_digest: str
+    redacted_outcome_summary: str
+    deterministic_oracle_passed: bool | None
+    deterministic_signals: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
+    advisory_grader_ref: str | None = None
+    advisory_groundedness_pct: int | None = None
+    advisory_relevance_pct: int | None = None
+    advisory_hallucination_flag: bool | None = None
+    advisory_rationale: str | None = None
+    advisory_disagreement: bool = False
+    grader_kind: str | None = None
+    rule_consistency_passed: bool | None = None
+    claim_state_mismatch: bool | None = None
+    measurement_status: str | None = None
+    human_review_rubric_version: str | None = None
+    grader_status: OnlineSampleStatus = OnlineSampleStatus.SAMPLED_PENDING_GRADER
+    human_review_required: bool = False
+    human_review_status: HumanReviewDecision = HumanReviewDecision.PENDING
+    human_reviewer_id: str | None = None
+    human_review_notes: str | None = None
+    reviewed_at: datetime | None = None
+    retention_expires_at: datetime | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    sample_provenance: str = "RUNTIME"
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "sample_id", _require_non_empty(self.sample_id, "sample_id"))
+        object.__setattr__(
+            self, "eval_version", _require_non_empty(self.eval_version, "eval_version")
+        )
+        object.__setattr__(self, "dataset_id", _require_non_empty(self.dataset_id, "dataset_id"))
+        object.__setattr__(self, "tenant_id", _require_non_empty(self.tenant_id, "tenant_id"))
+        object.__setattr__(self, "run_id", _require_non_empty(self.run_id, "run_id"))
+        object.__setattr__(
+            self, "agent_profile_id", _require_non_empty(self.agent_profile_id, "agent_profile_id")
+        )
+        if self.agent_profile_version < 1:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "agent_profile_version must be positive.",
+            )
+        object.__setattr__(self, "risk_tier", _require_non_empty(self.risk_tier, "risk_tier"))
+        if not 0 <= self.sampling_rate_pct <= 100:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "sampling_rate_pct must be between 0 and 100.",
+            )
+        object.__setattr__(
+            self, "sampling_reason", _require_non_empty(self.sampling_reason, "sampling_reason")
+        )
+        object.__setattr__(
+            self,
+            "redacted_task_digest",
+            _require_non_empty(self.redacted_task_digest, "redacted_task_digest"),
+        )
+        object.__setattr__(
+            self,
+            "redacted_outcome_summary",
+            _require_non_empty(self.redacted_outcome_summary, "redacted_outcome_summary"),
+        )
+        object.__setattr__(
+            self,
+            "deterministic_signals",
+            _freeze_value(self.deterministic_signals, "deterministic_signals"),
+        )
+        for pct_field in ("advisory_groundedness_pct", "advisory_relevance_pct"):
+            val = getattr(self, pct_field)
+            if val is not None and not (0 <= val <= 100):
+                raise DomainViolationError(
+                    ErrorCode.VALIDATION_ERROR,
+                    f"{pct_field} must be between 0 and 100.",
+                )
+        object.__setattr__(self, "created_at", _require_utc_datetime(self.created_at, "created_at"))
+        if self.reviewed_at is not None:
+            object.__setattr__(
+                self, "reviewed_at", _require_utc_datetime(self.reviewed_at, "reviewed_at")
+            )
+        if self.retention_expires_at is not None:
+            object.__setattr__(
+                self,
+                "retention_expires_at",
+                _require_utc_datetime(self.retention_expires_at, "retention_expires_at"),
+            )
+
+
+@dataclass(frozen=True)
+class AgentAssessmentReportRecord:
+    """Persisted point-in-time Sample Agent Assessment Report artifact."""
+
+    report_id: str
+    tenant_id: str
+    agent_profile_id: str
+    agent_profile_version: int
+    asset_id: str | None
+    risk_tier: str
+    risk_rule_version: str
+    eval_run_id: str | None
+    dataset_catalog_version: str
+    summary_payload: Mapping[str, Any]
+    report_markdown: str
+    created_by: str
+    created_at: datetime
+    generator_version: str | None = None
+    source_git_sha: str | None = None
+    source_git_dirty: bool | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "report_id", _require_non_empty(self.report_id, "report_id"))
+        object.__setattr__(self, "tenant_id", _require_non_empty(self.tenant_id, "tenant_id"))
+        object.__setattr__(
+            self, "agent_profile_id", _require_non_empty(self.agent_profile_id, "agent_profile_id")
+        )
+        if self.agent_profile_version < 1:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "agent_profile_version must be positive.",
+            )
+        object.__setattr__(self, "risk_tier", _require_non_empty(self.risk_tier, "risk_tier"))
+        object.__setattr__(
+            self,
+            "risk_rule_version",
+            _require_non_empty(self.risk_rule_version, "risk_rule_version"),
+        )
+        object.__setattr__(
+            self,
+            "dataset_catalog_version",
+            _require_non_empty(self.dataset_catalog_version, "dataset_catalog_version"),
+        )
+        object.__setattr__(
+            self,
+            "summary_payload",
+            _freeze_value(self.summary_payload, "summary_payload"),
+        )
+        object.__setattr__(
+            self, "report_markdown", _require_non_empty(self.report_markdown, "report_markdown")
+        )
+        object.__setattr__(self, "created_by", _require_non_empty(self.created_by, "created_by"))
+        object.__setattr__(self, "created_at", _require_utc_datetime(self.created_at, "created_at"))
+
+
+@dataclass(frozen=True)
+class Incident:
+    """Audited, deduplicated operational incident tracking Phase 04 resilience & containment."""
+
+    incident_id: str
+    tenant_id: str
+    dedup_key: str
+    trigger_type: IncidentTriggerType
+    source: str
+    title: str
+    severity: IncidentSeverity
+    severity_rationale: str
+    state: IncidentState
+    affected_asset_ids: tuple[str, ...] = ()
+    affected_profile_ids: tuple[str, ...] = ()
+    affected_run_ids: tuple[str, ...] = ()
+    affected_action_ids: tuple[str, ...] = ()
+    evidence_refs: tuple[str, ...] = ()
+    owner_id: str | None = None
+    acknowledged_by: str | None = None
+    acknowledged_at: datetime | None = None
+    containment_action: str | None = None
+    containment_notes: str | None = None
+    resolution_summary: str | None = None
+    closure_reason: str | None = None
+    signal_count: int = 1
+    first_seen_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    last_seen_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    resolved_at: datetime | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "incident_id", _require_non_empty(self.incident_id, "incident_id"))
+        object.__setattr__(self, "tenant_id", _require_non_empty(self.tenant_id, "tenant_id"))
+        object.__setattr__(self, "dedup_key", _require_non_empty(self.dedup_key, "dedup_key"))
+        object.__setattr__(self, "source", _require_non_empty(self.source, "source"))
+        object.__setattr__(self, "title", _require_non_empty(self.title, "title"))
+        object.__setattr__(
+            self,
+            "severity_rationale",
+            _require_non_empty(self.severity_rationale, "severity_rationale"),
+        )
+        if self.signal_count < 1:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "signal_count must be at least 1.",
+            )
+        for ts_field in ("first_seen_at", "last_seen_at", "created_at", "updated_at"):
+            object.__setattr__(
+                self, ts_field, _require_utc_datetime(getattr(self, ts_field), ts_field)
+            )
+        if self.acknowledged_at is not None:
+            object.__setattr__(
+                self,
+                "acknowledged_at",
+                _require_utc_datetime(self.acknowledged_at, "acknowledged_at"),
+            )
+        if self.resolved_at is not None:
+            object.__setattr__(
+                self, "resolved_at", _require_utc_datetime(self.resolved_at, "resolved_at")
+            )
+
+
+@dataclass(frozen=True)
+class IncidentEvent:
+    """Append-only audit record for incident creation, correlation, triage, containment, and closure."""
+
+    event_id: str
+    incident_id: str
+    tenant_id: str
+    event_type: str
+    from_state: str | None
+    to_state: str
+    actor_id: str
+    correlation_id: str
+    reason: str
+    details: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "event_id", _require_non_empty(self.event_id, "event_id"))
+        object.__setattr__(self, "incident_id", _require_non_empty(self.incident_id, "incident_id"))
+        object.__setattr__(self, "tenant_id", _require_non_empty(self.tenant_id, "tenant_id"))
+        object.__setattr__(self, "event_type", _require_non_empty(self.event_type, "event_type"))
+        object.__setattr__(self, "to_state", _require_non_empty(self.to_state, "to_state"))
+        object.__setattr__(self, "actor_id", _require_non_empty(self.actor_id, "actor_id"))
+        object.__setattr__(
+            self, "correlation_id", _require_non_empty(self.correlation_id, "correlation_id")
+        )
+        object.__setattr__(self, "reason", _require_non_empty(self.reason, "reason"))
+        object.__setattr__(self, "details", _freeze_value(self.details, "details"))
+        object.__setattr__(self, "created_at", _require_utc_datetime(self.created_at, "created_at"))
+
+
+@dataclass(frozen=True)
+class DependencyBreakerStatus:
+    """Persisted or live circuit-breaker status for one named measurable dependency."""
+
+    dependency_name: str
+    state: BreakerState
+    failure_count: int
+    failure_threshold: int
+    cooldown_seconds: int
+    half_open_probe_in_flight: bool = False
+    opened_at: datetime | None = None
+    next_probe_at: datetime | None = None
+    last_failure_code: str | None = None
+    last_state_change_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    paused_by_operator: bool = False
+    paused_reason: str | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "dependency_name", _require_non_empty(self.dependency_name, "dependency_name")
+        )
+        if self.failure_count < 0 or self.failure_threshold < 1 or self.cooldown_seconds < 1:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "Invalid breaker failure_count/threshold/cooldown configuration.",
+            )
+        object.__setattr__(
+            self,
+            "last_state_change_at",
+            _require_utc_datetime(self.last_state_change_at, "last_state_change_at"),
+        )
+
+
+@dataclass(frozen=True)
+class PricingCatalogEntry:
+    """Versioned model pricing definition with explicit provenance and effective window."""
+
+    price_id: str
+    price_version: str
+    provider: str
+    model_ref: str
+    currency: str
+    unit: str
+    input_rate_per_1m_usd: float
+    output_rate_per_1m_usd: float
+    effective_from: datetime
+    effective_to: datetime | None
+    source: str
+    provenance: str
+    is_active: bool = True
+    created_by: str = "system_seed"
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "price_id", _require_non_empty(self.price_id, "price_id"))
+        object.__setattr__(
+            self, "price_version", _require_non_empty(self.price_version, "price_version")
+        )
+        object.__setattr__(self, "provider", _require_non_empty(self.provider, "provider"))
+        object.__setattr__(self, "model_ref", _require_non_empty(self.model_ref, "model_ref"))
+        object.__setattr__(self, "currency", _require_non_empty(self.currency, "currency"))
+        object.__setattr__(self, "unit", _require_non_empty(self.unit, "unit"))
+        object.__setattr__(self, "source", _require_non_empty(self.source, "source"))
+        object.__setattr__(self, "provenance", _require_non_empty(self.provenance, "provenance"))
+        object.__setattr__(
+            self, "effective_from", _require_utc_datetime(self.effective_from, "effective_from")
+        )
+        if self.effective_to is not None:
+            object.__setattr__(
+                self, "effective_to", _require_utc_datetime(self.effective_to, "effective_to")
+            )
+        if self.input_rate_per_1m_usd < 0.0 or self.output_rate_per_1m_usd < 0.0:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "Pricing rates cannot be negative.",
+            )
+        object.__setattr__(
+            self, "created_at", _require_utc_datetime(self.created_at, "created_at")
+        )
+
+
+@dataclass(frozen=True)
+class UsageRecord:
+    """Normalized usage & pinned-cost ledger row per run/model call/profile/version."""
+
+    usage_id: str
+    tenant_id: str
+    run_id: str
+    agent_profile_id: str
+    agent_profile_version: int
+    turn_number: int | None
+    provider: str
+    model_ref: str
+    measurement_source: str
+    input_tokens: int | None
+    output_tokens: int | None
+    total_tokens: int | None
+    request_count: int
+    latency_ms: int | None
+    price_version: str | None
+    currency: str | None
+    provider_reported_cost_usd: float | None
+    estimated_cost_usd: float | None
+    cost_status: str
+    cost_reason: str
+    outcome_category: str
+    event_time: datetime
+    created_at: datetime
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "usage_id", _require_non_empty(self.usage_id, "usage_id"))
+        object.__setattr__(self, "tenant_id", _require_non_empty(self.tenant_id, "tenant_id"))
+        object.__setattr__(self, "run_id", _require_non_empty(self.run_id, "run_id"))
+        object.__setattr__(
+            self, "agent_profile_id", _require_non_empty(self.agent_profile_id, "agent_profile_id")
+        )
+        object.__setattr__(
+            self,
+            "agent_profile_version",
+            _require_positive_int(self.agent_profile_version, "agent_profile_version"),
+        )
+        object.__setattr__(self, "provider", _require_non_empty(self.provider, "provider"))
+        object.__setattr__(self, "model_ref", _require_non_empty(self.model_ref, "model_ref"))
+        object.__setattr__(
+            self,
+            "measurement_source",
+            _require_non_empty(self.measurement_source, "measurement_source"),
+        )
+        object.__setattr__(
+            self, "request_count", _require_positive_int(self.request_count, "request_count")
+        )
+        object.__setattr__(self, "cost_status", _require_non_empty(self.cost_status, "cost_status"))
+        object.__setattr__(self, "cost_reason", _require_non_empty(self.cost_reason, "cost_reason"))
+        object.__setattr__(
+            self, "event_time", _require_utc_datetime(self.event_time, "event_time")
+        )
+        object.__setattr__(
+            self, "created_at", _require_utc_datetime(self.created_at, "created_at")
+        )
+
+
+@dataclass(frozen=True)
+class BudgetPool:
+    """Concurrency-safe token/cost pool across parallel workers for one scope."""
+
+    pool_id: str
+    tenant_id: str
+    scope_type: str
+    scope_id: str
+    max_tokens: int | None
+    max_estimated_cost_usd: float | None
+    reserved_tokens: int
+    consumed_tokens: int
+    reserved_cost_usd: float
+    consumed_cost_usd: float
+    updated_at: datetime
+
+
+@dataclass(frozen=True)
+class BudgetReservation:
+    """Tracked pre-call reservation against a BudgetPool supporting settlement or refund."""
+
+    reservation_id: str
+    pool_id: str
+    run_id: str
+    tokens_reserved: int
+    cost_reserved_usd: float
+    status: str
+    settled_tokens: int | None = None
+    settled_cost_usd: float | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    settled_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class CostAnomaly:
+    """Detected abnormal token/cost/failure consumption event with deterministic rule provenance."""
+
+    anomaly_id: str
+    tenant_id: str
+    agent_profile_id: str
+    agent_profile_version: int | None
+    anomaly_type: str
+    rule_version: str
+    severity: str
+    observed_value: float | None
+    baseline_value: float | None
+    sample_count: int
+    reason: str
+    evidence_refs: tuple[str, ...]
+    detected_at: datetime
+
+
+@dataclass(frozen=True)
+class OptimizationRecommendation:
+    """Evidence-linked cost/efficiency recommendation requiring explicit human approval."""
+
+    rec_id: str
+    tenant_id: str
+    agent_profile_id: str
+    category: str
+    title: str
+    evidence_refs: tuple[str, ...]
+    sample_count: int
+    observed_metrics: Mapping[str, Any]
+    expected_effect: str
+    confidence_note: str
+    uncertainty_note: str
+    requires_human_approval: bool = True
+    auto_applied: bool = False
+    status: str = "PENDING_REVIEW"
+    reviewed_by: str | None = None
+    review_reason: str | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    reviewed_at: datetime | None = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "observed_metrics", MappingProxyType(dict(self.observed_metrics))
+        )
+        if not self.requires_human_approval or self.auto_applied:
+            raise DomainViolationError(
+                ErrorCode.VALIDATION_ERROR,
+                "Optimization recommendations must require human approval and cannot auto-apply.",
+            )
+
+
+@dataclass(frozen=True)
+class SemanticAnnotation:
+    """Blinded independent human semantic rubric annotation for an online sample."""
+
+    annotation_id: str
+    sample_id: str
+    tenant_id: str
+    rubric_version: str
+    reviewer_id: str
+    groundedness_score: int
+    relevance_score: int
+    hallucination_flag: bool
+    redacted_notes: str | None
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class SemanticAdjudication:
+    """Multi-reviewer (>=2) adjudicated semantic verdict for an online sample."""
+
+    adjudication_id: str
+    sample_id: str
+    tenant_id: str
+    rubric_version: str
+    adjudicator_id: str
+    reviewer_count: int
+    final_groundedness_pct: int
+    final_relevance_pct: int
+    final_hallucination_flag: bool
+    hallucination_cohens_kappa: float | None
+    groundedness_exact_agreement: float | None
+    redacted_notes: str | None
+    adjudicated_at: datetime
+    is_active: bool = True
+    supersedes_adjudication_id: str | None = None

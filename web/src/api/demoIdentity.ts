@@ -3,7 +3,7 @@
  * These options represent server-mapped test personas and NEVER production login or trusted client claims.
  */
 export interface DemoPrincipalFixture {
-  principalId: "emp_101" | "emp_202" | "mgr_901" | "ops_001";
+  principalId: "emp_101" | "emp_202" | "mgr_901" | "ops_001" | "ops_002";
   label: string;
   roles: readonly ("requester" | "approver" | "operator")[];
   tenantId: "tenant_demo";
@@ -12,26 +12,32 @@ export interface DemoPrincipalFixture {
 export const DEMO_PRINCIPAL_FIXTURES: readonly DemoPrincipalFixture[] = [
   {
     principalId: "emp_101",
-    label: "emp_101 (Requester · tenant_demo)",
+    label: "Alex Rivera · Requester",
     roles: ["requester"],
     tenantId: "tenant_demo",
   },
   {
     principalId: "emp_202",
-    label: "emp_202 (Requester B · tenant_demo)",
+    label: "Sam Patel · Requester B",
     roles: ["requester"],
     tenantId: "tenant_demo",
   },
   {
     principalId: "mgr_901",
-    label: "mgr_901 (Approver · tenant_demo)",
+    label: "Maya Chen · Approver",
     roles: ["approver"],
     tenantId: "tenant_demo",
   },
   {
     principalId: "ops_001",
-    label: "ops_001 (Operator + Approver · tenant_demo)",
+    label: "Jordan Lee · Operator & Approver",
     roles: ["operator", "approver"],
+    tenantId: "tenant_demo",
+  },
+  {
+    principalId: "ops_002",
+    label: "Priya Nair · Adjudicator / Operator",
+    roles: ["operator"],
     tenantId: "tenant_demo",
   },
 ] as const;

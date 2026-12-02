@@ -21,6 +21,7 @@ def _test_settings() -> Settings:
         service_name="gar-api",
         build_version="0.10.0-test",
         database_url=SecretStr("postgresql+psycopg://gar:secret-pass@127.0.0.1:5432/gar"),
+        opa_url="http://127.0.0.1:1",  # type: ignore[arg-type]
         model_provider="scripted",
     )
 

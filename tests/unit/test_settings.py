@@ -82,6 +82,29 @@ def test_settings_reject_unsupported_or_mismatched_providers_and_expose_consiste
             model_api_key=SecretStr("dummy-gemini-key"),
         )
 
+    with pytest.raises(ValidationError):
+        _build_settings(
+            model_provider="ollama",
+            model_name="gemini-2.5-flash",
+        )
+
+
+def test_settings_accept_allowlisted_ollama_model_without_api_key() -> None:
+    """Allowlisted local Ollama models work without an API key while preserving defaults."""
+    settings = _build_settings(
+        model_provider="ollama",
+        model_name="qwen3:4b-instruct-2507-q4_K_M",
+    )
+    assert settings.model_provider == "ollama"
+    assert settings.model_name == "qwen3:4b-instruct-2507-q4_K_M"
+    assert str(settings.ollama_base_url) == "http://127.0.0.1:11434/"
+    assert settings.ollama_max_response_bytes == 65536
+    assert settings.ollama_num_ctx == 8192
+    summary = settings.redacted_summary()
+    assert summary["model_provider"] == "ollama"
+    assert summary["model_name"] == "qwen3:4b-instruct-2507-q4_K_M"
+    assert summary["ollama_base_url"] == "http://127.0.0.1:11434/"
+
 
 def test_settings_reject_invalid_database_scheme_without_echoing_secret() -> None:
     """Invalid DSN error never echoes embedded credentials."""

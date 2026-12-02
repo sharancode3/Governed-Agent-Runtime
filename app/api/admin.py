@@ -21,6 +21,7 @@ from app.api.schemas import (
     ProfileVersionsListResponse,
     RevokeProfileRequest,
     RevokeProfileResponse,
+    RollbackProfileRequest,
 )
 from app.domain.entities import AgentRegistration
 from app.domain.states import ActionState, DomainViolationError, ErrorCode
@@ -202,6 +203,52 @@ def revoke_profile(
         blocked_run_ids=list(outcome.blocked_run_ids),
         reconciled_action_ids=list(outcome.reconciled_action_ids),
         inconclusive_action_ids=list(outcome.inconclusive_action_ids),
+        event_id=outcome.event.event_id,
+    )
+
+
+@router.post("/agents/{agent_profile_id}/rollback", response_model=ActivateProfileResponse)
+def rollback_profile_version(
+    agent_profile_id: str,
+    payload: RollbackProfileRequest,
+    request: Request,
+    principal: CurrentPrincipal,
+    runtime: CurrentRuntime,
+) -> ActivateProfileResponse:
+    """Roll back active pointer to a prior SUPERSEDED validated version without altering history."""
+    if runtime.lifecycle_service is None:
+        raise DomainViolationError(
+            ErrorCode.DEPENDENCY_NOT_READY,
+            "Profile lifecycle service is unavailable.",
+        )
+    outcome = runtime.lifecycle_service.rollback_version(
+        principal=principal,
+        profile_id=agent_profile_id,
+        target_version=payload.target_version,
+        reason=payload.reason,
+        correlation_id=get_correlation_id(request),
+    )
+    if not outcome.activated:
+        raise DomainViolationError(
+            ErrorCode.CONFLICT,
+            (
+                f"Rollback to '{agent_profile_id}' v{payload.target_version} failed post-change gates "
+                f"(eval_run_id={outcome.eval_run_id}): {'; '.join(outcome.failure_reasons)}"
+            ),
+        )
+    return ActivateProfileResponse(
+        activated=True,
+        agent_profile_id=outcome.profile.profile_id,
+        profile_version=outcome.profile.profile_version,
+        lifecycle_state=outcome.profile.lifecycle_state.value,
+        eval_run_id=outcome.eval_run_id,
+        policy_passed=outcome.policy_passed,
+        policy_total=outcome.policy_total,
+        workflow_passed=outcome.workflow_passed,
+        workflow_total=outcome.workflow_total,
+        candidate_passed=outcome.candidate_passed,
+        candidate_total=outcome.candidate_total,
+        unauthorized_side_effects=outcome.unauthorized_side_effects,
         event_id=outcome.event.event_id,
     )
 

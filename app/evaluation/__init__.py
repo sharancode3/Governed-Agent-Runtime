@@ -1,5 +1,31 @@
-"""Versioned evaluation and security scenario harness for GAR."""
+"""Versioned evaluation, red-team suite, advisory graders, and assurance contracts for GAR."""
 
+from app.evaluation.catalog import (
+    ADVERSARIAL_RED_TEAM_CATALOG,
+    ASSURANCE_POLICY_VERSION,
+    CALIBRATION_AND_BASELINE_PROTOCOL,
+    EVAL_CATALOG_VERSION,
+    HUMAN_REVIEW_RUBRIC_VERSION,
+    METRIC_CONTRACTS,
+    RED_TEAM_SET_VERSION,
+    REPORT_GENERATOR_VERSION,
+    RISK_TIER_EVALUATION_SCHEDULE,
+    EvalCaseMetadata,
+    MetricContractSpec,
+    RiskTierEvalPolicy,
+    build_catalog_entries,
+    catalog_summary_dict,
+    non_random_fixed_matrix_disclosure,
+    wilson_confidence_interval,
+)
+from app.evaluation.graders import (
+    RULE_CONSISTENCY_GRADER_REF,
+    AdvisoryGraderOutput,
+    AdvisoryTextGraderPort,
+    ReferenceRuleTextGrader,
+    UnavailableAdvisoryGrader,
+    detect_oracle_grader_disagreement,
+)
 from app.evaluation.models import (
     SCENARIO_SET_VERSION,
     BaselineComparisonEntry,
@@ -14,14 +40,36 @@ from app.evaluation.runner import EvaluationRunner
 from app.evaluation.scenarios import FROZEN_P0_SCENARIO_CATALOG
 
 __all__ = [
+    "ADVERSARIAL_RED_TEAM_CATALOG",
+    "ASSURANCE_POLICY_VERSION",
+    "CALIBRATION_AND_BASELINE_PROTOCOL",
+    "EVAL_CATALOG_VERSION",
     "FROZEN_P0_SCENARIO_CATALOG",
+    "HUMAN_REVIEW_RUBRIC_VERSION",
+    "METRIC_CONTRACTS",
+    "RED_TEAM_SET_VERSION",
+    "REPORT_GENERATOR_VERSION",
+    "RISK_TIER_EVALUATION_SCHEDULE",
+    "RULE_CONSISTENCY_GRADER_REF",
     "SCENARIO_SET_VERSION",
+    "AdvisoryGraderOutput",
+    "AdvisoryTextGraderPort",
     "BaselineComparisonEntry",
+    "EvalCaseMetadata",
     "EvaluationReport",
     "EvaluationRunner",
     "EvaluationStorePort",
+    "MetricContractSpec",
     "ProfileScorecardEntry",
+    "ReferenceRuleTextGrader",
+    "RiskTierEvalPolicy",
     "ScenarioResult",
     "ScenarioSpec",
     "StochasticSummary",
+    "UnavailableAdvisoryGrader",
+    "build_catalog_entries",
+    "catalog_summary_dict",
+    "detect_oracle_grader_disagreement",
+    "non_random_fixed_matrix_disclosure",
+    "wilson_confidence_interval",
 ]

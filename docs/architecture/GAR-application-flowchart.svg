@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="812" height="904" viewBox="0 0 812 904" role="img" aria-labelledby="title description">
+  <title id="title">Governed Agent Runtime application flowchart</title>
+  <desc id="description">A flowchart of the GAR fleet review and governed agent run, including capability and policy enforcement, optional human approval, synthetic tool execution, evidence capture, and command-center operations.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#E6532F"/>
+    </marker>
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#152A43" flood-opacity="0.08"/>
+    </filter>
+    <style>
+      .text { font-family: Arial, Helvetica, sans-serif; fill: #142A43; }
+      .node { stroke: #E6532F; stroke-width: 2; rx: 9; filter: url(#softShadow); }
+      .process { fill: #FFFFFF; }
+      .model { fill: #FFF5F2; }
+      .gate { fill: #FFF6D5; }
+      .tool { fill: #F0FAF2; }
+      .evidence { fill: #F4F1FF; }
+      .decision { fill: #FFFFFF; stroke: #E6532F; stroke-width: 2.2; filter: url(#softShadow); }
+      .connector { fill: none; stroke: #E6532F; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; marker-end: url(#arrow); }
+      .connectorPlain { fill: none; stroke: #E6532F; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .icon { fill: none; stroke: #142A43; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+      .branch { font: 700 12px Arial, Helvetica, sans-serif; fill: #C54225; }
+      .labelBg { fill: #FFFFFF; opacity: 0.96; }
+    </style>
+  </defs>
+
+  <rect width="812" height="904" fill="#FFFFFF"/>
+
+  <!-- Connectors are drawn first so they sit behind the flow nodes. -->
+  <path class="connector" d="M406 52V56"/>
+  <path class="connector" d="M406 104V111"/>
+  <path class="connector" d="M406 163V170"/>
+  <path class="connector" d="M406 220V227"/>
+  <path class="connector" d="M406 279V286"/>
+  <path class="connector" d="M406 336V345"/>
+  <path class="connector" d="M406 405V416"/>
+  <path class="connector" d="M406 470V480"/>
+  <path class="connector" d="M406 540V620"/>
+  <path class="connector" d="M406 670V680"/>
+  <path class="connector" d="M406 728V738"/>
+  <path class="connector" d="M406 784V815"/>
+
+  <!-- Tool-proposal-free model response joins the recorded run outcome. -->
+  <path class="connector" d="M495 375H556"/>
+  <path class="connectorPlain" d="M791 375H801V704"/>
+  <path class="connector" d="M801 704H669"/>
+
+  <!-- Policy denial or dependency failure safely skips execution. -->
+  <path class="connector" d="M317 510H250"/>
+  <path class="connectorPlain" d="M20 517H12V704"/>
+  <path class="connector" d="M12 704H143"/>
+
+  <!-- Approval path rejoins execution only after approval and policy revalidation. -->
+  <path class="connector" d="M495 510H559"/>
+  <path class="connector" d="M679 540V548"/>
+  <path class="connectorPlain" d="M762 578H790V704"/>
+  <path class="connector" d="M790 704H669"/>
+  <path class="connector" d="M679 608V645H668"/>
+
+  <!-- START -->
+  <rect x="326" y="12" width="160" height="40" rx="20" fill="#FFFFFF" stroke="#E6532F" stroke-width="2.5"/>
+  <text class="text" x="406" y="38" text-anchor="middle" font-size="19" font-weight="700">START</text>
+
+  <!-- 1. Open workspace -->
+  <rect class="node process" x="145" y="56" width="522" height="48"/>
+  <g class="icon" transform="translate(166 67)">
+    <circle cx="12" cy="8" r="6"/>
+    <path d="M2 28c1-7 5-11 10-11s9 4 10 11M4 28h16"/>
+  </g>
+  <text class="text" x="425" y="86" text-anchor="middle" font-size="16" font-weight="700">Operator opens GAR Command Center</text>
+
+  <!-- 2. Inspect the synthetic fleet and choose an executable profile. -->
+  <rect class="node process" x="145" y="111" width="522" height="52"/>
+  <g class="icon" transform="translate(165 123)">
+    <path d="M3 2h20v8H3zM3 14h20v8H3zM7 6h.5M7 18h.5M12 6h7M12 18h7"/>
+  </g>
+  <text class="text" x="430" y="140" text-anchor="middle" font-size="14.5" font-weight="700">
+    <tspan x="430">Review synthetic fleet (OBSERVED_ONLY ≠ runnable)</tspan>
+    <tspan x="430" dy="18">select an ONBOARDED_RUNTIME profile</tspan>
+  </text>
+
+  <!-- 3. Start a bounded run. -->
+  <rect class="node process" x="145" y="170" width="522" height="50"/>
+  <g class="icon" transform="translate(165 183)">
+    <path d="M5 2h13l5 5v18H5zM18 2v6h5M9 13h10M9 18h10"/>
+  </g>
+  <text class="text" x="430" y="199" text-anchor="middle" font-size="14.5" font-weight="700">
+    <tspan x="430">Submit a task from Runs</tspan>
+    <tspan x="430" dy="18">using an authorized profile</tspan>
+  </text>
+
+  <!-- 4. Server-owned run context. -->
+  <rect class="node process" x="145" y="227" width="522" height="52"/>
+  <g class="icon" transform="translate(165 240)">
+    <rect x="2" y="1" width="22" height="9" rx="2"/><rect x="2" y="15" width="22" height="9" rx="2"/>
+    <path d="M6 5h.5M6 19h.5M11 5h9M11 19h9"/>
+  </g>
+  <text class="text" x="430" y="260" text-anchor="middle" font-size="14.5" font-weight="700">
+    <tspan x="430">API verifies access and pins profile version,</tspan>
+    <tspan x="430" dy="18">policy version and run budgets</tspan>
+  </text>
+
+  <!-- 5. The model is explicitly untrusted. -->
+  <rect class="node model" x="145" y="286" width="522" height="50"/>
+  <g class="icon" transform="translate(164 298)">
+    <rect x="4" y="4" width="21" height="18" rx="5"/>
+    <path d="M10 4V1M19 4V1M1 11h3M25 11h3M10 12h.5M19 12h.5M10 18c2 2 6 2 8 0"/>
+  </g>
+  <text class="text" x="430" y="306" text-anchor="middle" font-size="14.5" font-weight="700">
+    <tspan x="430">Bounded model adapter returns an</tspan>
+    <tspan x="430" dy="17">untrusted proposal or final response</tspan>
+  </text>
+
+  <!-- Does the model ask for a tool action? -->
+  <path class="decision" d="M406 345 L495 375 L406 405 L317 375 Z"/>
+  <text class="text" x="406" y="371" text-anchor="middle" font-size="14" font-weight="700">
+    <tspan x="406">Tool action</tspan>
+    <tspan x="406" dy="16">proposed?</tspan>
+  </text>
+
+  <!-- No proposal branch. -->
+  <rect class="node process" x="556" y="346" width="235" height="58"/>
+  <text class="text" x="674" y="369" text-anchor="middle" font-size="13" font-weight="700">
+    <tspan x="674">NO — return final response</tspan>
+    <tspan x="674" dy="17">without tool dispatch</tspan>
+  </text>
+  <rect class="labelBg" x="512" y="365" width="36" height="20" rx="8"/>
+  <text class="branch" x="530" y="379" text-anchor="middle">NO</text>
+
+  <!-- PEP: exact order is schema, independent registry capability, then OPA. -->
+  <rect class="node gate" x="145" y="416" width="522" height="54"/>
+  <g class="icon" transform="translate(164 430)">
+    <path d="M13 1L3 5v7c0 6 4 10 10 12 6-2 10-6 10-12V5z"/>
+    <path d="M8 12l3 3 6-7"/>
+  </g>
+  <text class="text" x="430" y="429" text-anchor="middle" font-size="13.5" font-weight="700">
+    <tspan x="430">PEP: strict schema → registered capability</tspan>
+    <tspan x="430" dy="17">→ OPA / Rego policy decision</tspan>
+  </text>
+
+  <!-- Three policy outcomes. -->
+  <path class="decision" d="M406 480 L495 510 L406 540 L317 510 Z"/>
+  <text class="text" x="406" y="515" text-anchor="middle" font-size="14" font-weight="700">Policy result?</text>
+
+  <rect class="labelBg" x="263" y="497" width="51" height="20" rx="8"/>
+  <text class="branch" x="288" y="511" text-anchor="middle">DENY</text>
+  <rect class="labelBg" x="499" y="497" width="60" height="20" rx="8"/>
+  <text class="branch" x="529" y="511" text-anchor="middle">APPROVAL</text>
+  <rect class="labelBg" x="387" y="557" width="40" height="20" rx="8"/>
+  <text class="branch" x="407" y="571" text-anchor="middle">ALLOW</text>
+
+  <!-- Safe denial/failure branch; this is not described as a denial when OPA failed. -->
+  <rect class="node" x="20" y="483" width="230" height="68" rx="9" fill="#FFF0EE"/>
+  <text class="text" x="135" y="508" text-anchor="middle" font-size="13" font-weight="700">
+    <tspan x="135">DENY / POLICY ERROR</tspan>
+    <tspan x="135" dy="18">Fail closed • no tool call</tspan>
+  </text>
+
+  <!-- Approval is bound to the exact action; the backend revalidates before dispatch. -->
+  <rect class="node gate" x="559" y="480" width="234" height="60"/>
+  <text class="text" x="676" y="502" text-anchor="middle" font-size="12.5" font-weight="700">
+    <tspan x="676">Review exact action digest</tspan>
+    <tspan x="676" dy="17">then revalidate policy</tspan>
+  </text>
+  <path class="decision" d="M679 548 L762 578 L679 608 L596 578 Z"/>
+  <text class="text" x="679" y="574" text-anchor="middle" font-size="11.5" font-weight="700">
+    <tspan x="679">Approved &amp; still</tspan>
+    <tspan x="679" dy="14">allowed?</tspan>
+  </text>
+  <rect class="labelBg" x="684" y="610" width="38" height="18" rx="7"/>
+  <text class="branch" x="703" y="623" text-anchor="middle">YES</text>
+  <rect class="labelBg" x="766" y="566" width="35" height="20" rx="8"/>
+  <text class="branch" x="783" y="580" text-anchor="middle">NO</text>
+
+  <!-- One scoped synthetic tool adapter, with uncertain outcomes reconciled before retry. -->
+  <rect class="node tool" x="145" y="620" width="522" height="50"/>
+  <g class="icon" transform="translate(164 633)">
+    <path d="M5 2h16v22H5zM9 7h8M9 12h8M9 17h5"/>
+    <path d="M20 18l3 3 5-6"/>
+  </g>
+  <text class="text" x="430" y="646" text-anchor="middle" font-size="13.5" font-weight="700">
+    <tspan x="430">Scoped synthetic tool adapter</tspan>
+    <tspan x="430" dy="17">idempotent write • reconcile unknown outcome</tspan>
+  </text>
+
+  <!-- Durable evidence and command-center views. -->
+  <rect class="node evidence" x="145" y="680" width="522" height="48"/>
+  <g class="icon" transform="translate(164 691)">
+    <ellipse cx="13" cy="4" rx="10" ry="4"/>
+    <path d="M3 4v16c0 2 4 4 10 4s10-2 10-4V4M3 12c0 2 4 4 10 4s10-2 10-4"/>
+  </g>
+  <text class="text" x="430" y="708" text-anchor="middle" font-size="13.5" font-weight="700">
+    <tspan x="430">Persist run result, policy decision,</tspan>
+    <tspan x="430" dy="17">redacted audit events and telemetry</tspan>
+  </text>
+
+  <rect class="node process" x="145" y="738" width="522" height="46"/>
+  <g class="icon" transform="translate(164 749)">
+    <path d="M3 22V12h6v10M12 22V5h6v17M21 22V1h6v21"/>
+  </g>
+  <text class="text" x="430" y="765" text-anchor="middle" font-size="13.5" font-weight="700">
+    <tspan x="430">Review evidence in Evaluation, Incidents,</tspan>
+    <tspan x="430" dy="17">Recovery and Cost &amp; Capacity</tspan>
+  </text>
+
+  <!-- END -->
+  <rect x="326" y="815" width="160" height="40" rx="20" fill="#FFFFFF" stroke="#E6532F" stroke-width="2.5"/>
+  <text class="text" x="406" y="841" text-anchor="middle" font-size="19" font-weight="700">END</text>
+  <text class="text" x="406" y="895" text-anchor="middle" font-size="10.5" fill="#52657A">Prototype boundary: synthetic identity, fleet data and expense actions</text>
+</svg>

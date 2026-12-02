@@ -18,27 +18,40 @@ _SENSITIVE_KEY_FRAGMENTS: tuple[str, ...] = (
     "database_url",
     "raw_prompt",
     "prompt",
+    "system_prompt",
+    "user_message",
     "chain_of_thought",
     "bearer",
     "raw_text",
     "raw_payload",
     "raw_arguments",
     "raw_result",
+    "raw_messages",
     "tool_arguments",
     "tool_result",
     "assistant_message",
     "private_record",
     "x-goog-api-key",
+    "x-api-key",
+    "cookie",
+    "bank_account",
+    "card_number",
+    "iban",
+    "ssn",
 )
 _DSN_PATTERN = re.compile(r"postgresql(?:\+psycopg)?://[^\s\"']+", re.IGNORECASE)
 _BEARER_PATTERN = re.compile(r"\bBearer\s+[A-Za-z0-9._\-+/=]{6,}", re.IGNORECASE)
-_API_KEY_PATTERN = re.compile(r"\b(?:AIza[0-9A-Za-z\-_]{16,}|sk-[A-Za-z0-9\-_]{10,})")
+_JWT_PATTERN = re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}")
+_API_KEY_PATTERN = re.compile(
+    r"\b(?:AIza[0-9A-Za-z\-_]{16,}|sk-[A-Za-z0-9\-_]{10,}|ghp_[A-Za-z0-9]{16,}|gar-demo-token-[A-Za-z0-9\-_]+)"
+)
 
 
 def redact_text(value: str) -> str:
-    """Scrub database credentials, bearer tokens, API keys, and inline DSNs from string fields."""
+    """Scrub database credentials, bearer tokens, JWTs, API keys, and inline DSNs."""
     scrubbed = _DSN_PATTERN.sub("postgresql://[REDACTED]", value)
     scrubbed = _BEARER_PATTERN.sub("Bearer [REDACTED]", scrubbed)
+    scrubbed = _JWT_PATTERN.sub("[REDACTED_JWT]", scrubbed)
     return _API_KEY_PATTERN.sub("[REDACTED_KEY]", scrubbed)
 
 

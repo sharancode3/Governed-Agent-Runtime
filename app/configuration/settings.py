@@ -9,6 +9,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_BUILD_VERSION = "0.10.0"
 
+SUPPORTED_GEMINI_MODELS: frozenset[str] = frozenset({"gemini-2.5-flash", "gemini-2.5-pro"})
+SUPPORTED_OLLAMA_MODELS: frozenset[str] = frozenset(
+    {"qwen3:4b-instruct-2507-q4_K_M", "qwen2.5-coder:3b", "gemma3:4b"}
+)
+SUPPORTED_ALL_MODEL_REFS: frozenset[str] = frozenset(
+    {"scripted-deterministic-v1", *SUPPORTED_GEMINI_MODELS, *SUPPORTED_OLLAMA_MODELS}
+)
+
 
 class Settings(BaseSettings):
     """Application settings with safe local defaults and explicit secret masking."""
@@ -53,8 +61,8 @@ class Settings(BaseSettings):
     )
     database_timeout_seconds: float = Field(default=5.0, gt=0.0, le=60.0)
 
-    # Model adapter configuration (only scripted and gemini providers are implemented)
-    model_provider: Literal["scripted", "gemini"] = "scripted"
+    # Model adapter configuration (scripted offline default, optional gemini, or local ollama)
+    model_provider: Literal["scripted", "gemini", "ollama"] = "scripted"
     model_name: str = Field(default="scripted-deterministic-v1", min_length=1)
     model_api_key: SecretStr | None = None
     model_timeout_seconds: float = Field(default=30.0, gt=0.0, le=120.0)
@@ -62,6 +70,11 @@ class Settings(BaseSettings):
     gemini_api_base_url: AnyHttpUrl = Field(
         default="https://generativelanguage.googleapis.com/v1beta"  # type: ignore[assignment]
     )
+    ollama_base_url: AnyHttpUrl = Field(
+        default="http://127.0.0.1:11434"  # type: ignore[assignment]
+    )
+    ollama_max_response_bytes: int = Field(default=65536, ge=1024, le=1_048_576)
+    ollama_num_ctx: int | None = Field(default=8192, ge=512, le=131072)
     auto_execute_runs: bool = False
 
     # Resilience and recovery bounds (Phase 7)
@@ -108,9 +121,14 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "model_api_key is required when model_provider is 'gemini'."
                 )
-            if self.model_name not in {"gemini-2.5-flash", "gemini-2.5-pro"}:
+            if self.model_name not in SUPPORTED_GEMINI_MODELS:
                 raise ValueError(
                     f"Unsupported model_name '{self.model_name}' for provider 'gemini'."
+                )
+        elif self.model_provider == "ollama":
+            if self.model_name not in SUPPORTED_OLLAMA_MODELS:
+                raise ValueError(
+                    f"Unsupported model_name '{self.model_name}' for provider 'ollama'."
                 )
         return self
 
@@ -124,6 +142,7 @@ class Settings(BaseSettings):
             "opa_policy_path": self.opa_policy_path,
             "model_provider": self.model_provider,
             "model_name": self.model_name,
+            "ollama_base_url": str(self.ollama_base_url),
             "default_max_model_turns": self.default_max_model_turns,
             "default_max_action_proposals": self.default_max_action_proposals,
             "database_configured": True,

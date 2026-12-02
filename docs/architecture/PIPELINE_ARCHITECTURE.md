@@ -1,9 +1,10 @@
 # Pipeline Architecture
 
-**Status:** Draft — target architecture  
-**Version:** 0.5  
+**Status:** Implemented local prototype (`0.10.0` runtime/offline pipelines + `Phase 03` 4-lane Case 1 assurance, sampled online pipeline, and `Stage 01`/`Stage 04` lanes)  
+**Version:** 0.7  
+**Diagram rendering note:** Mermaid blocks below are `source-only` (no `mmdc` Mermaid CLI installed locally; visual rendering not performed).
 
-This document distinguishes the **runtime action pipeline** from the **offline engineering/evaluation pipeline**. The runtime pipeline governs one task. The offline pipeline decides whether a code or policy change is safe enough to demonstrate.
+This document distinguishes the **runtime action pipeline** from the **offline engineering/evaluation pipeline**, and establishes the Case 1 **four-lane assurance boundary** separating deterministic checks, advisory model/rule quality graders, human review, and bounded incident/remediation flows. For failure, circuit-breaker, and `OUTCOME_UNKNOWN` recovery flows, see [System Architecture §8a](SYSTEM_ARCHITECTURE.md#8a-failure-and-recovery-sequence).
 
 ## 1. Runtime action pipeline
 
@@ -101,9 +102,48 @@ Every case should include:
 
 Keep a frozen regression set and a separate evolving red-team set. Do not tune only to the visible examples; record why a newly added case exists and which invariant it exercises.
 
+### 3a. Four-lane Case 1 assurance & data pipeline
+
+```mermaid
+flowchart TB
+  subgraph Offline["Lane 1: Deterministic Offline Oracles (Authoritative Release Gate)"]
+    OffSuites["S01-S25 + RT01-RT06 + S21 pass^k (scripted-deterministic-v1)"]
+    LocalExp["Stage 04 Local-Model Experiment (OLM-01-OLM-05, qwen2.5-coder:3b k=10)"]
+  end
+
+  subgraph Online["Sampled Online Evaluation & Advisory Grading"]
+    Sampler["Tier-Weighted Sampler (LOW 5% / MEDIUM 20% / HIGH_CRITICAL 50%)"]
+    Grader["Lane 2: ReferenceRuleTextGrader (rule_consistency_passed; semantic metrics=null)"]
+  end
+
+  subgraph Review["Lane 3: Human Review & Report Lineage"]
+    Queue["human_eval_reviews (CONFIRMED_PASS / DISAGREE / NEEDS_ACTION)"]
+    Report["agent_assessment_reports (Sample Agent Assessment Report)"]
+  end
+
+  subgraph Remediate["Lane 4: Bounded Remediation & Telemetry"]
+    Inc["incidents -> triage -> contain (dry_run / SUSPEND_PROFILE) -> resolve"]
+    Tel["gar.telemetry.v2 (telemetry_records + BoundedTelemetryDispatcher)"]
+  end
+
+  OffSuites --> Report
+  LocalExp -. "Separated descriptive lane" .-> Report
+  Tel --> Sampler --> Grader
+  Grader -->|GRADER_UNAVAILABLE / DISAGREE / HIGH_CRITICAL| Queue
+  Queue --> Report
+  Queue -->|Defect confirmed| Inc
+  Inc --> Tel
+```
+
 ## 4. Telemetry and evidence pipeline
 
-Runtime events are correlated by `run_id`, `action_id`, and `trace_id`. The evidence path should retain decision metadata and outcome fields while redacting prompt/document text, personal data, credentials, and raw tool payloads unless synthetic evaluation needs them.
+Runtime events are correlated by `asset_id`, `agent_profile_id`/`version`, `risk_tier`, `run_id`, `action_id`, `approval_id`, `correlation_id`, `eval_run_id`, and `trace_id`/`span_id` using `gar.telemetry.v2` (`app/telemetry/otel.py`). Every record separates `event_time` from `ingested_at`, classifies outcome explicitly (`SUCCEEDED`, `ALLOWED`, `DENIED`, `WAITING_APPROVAL`, `DEPENDENCY_ERROR`, `OUTCOME_UNKNOWN`, `VALIDATION_REJECTED`, `LIMIT_REACHED`, `CANCELLED`, `EXPORTER_DEGRADED`, `INFO`), and enforces allowlist collection + secret/prompt redaction (`app/telemetry/redaction.py`) before persistence (`telemetry_records`) or external export.
+
+### Content isolation & telemetry degradation rules
+
+- **Prompt/payload isolation:** Raw task prompts, chain-of-thought, secrets (DSN/JWT/Bearer/API keys), bank/card identifiers, and raw tool receipts are **excluded** from operational `gar.telemetry` logs and `telemetry_records`. Qualitative user feedback (`run_feedback`) stores redacted ratings/comments in its dedicated table and emits only non-text category/rating metadata into `telemetry_records`.
+- **Isolated synthetic evaluation retention:** Any synthetic prompts or oracle test cases needed for benchmark reproducibility stay isolated inside `app/evaluation/` / `evaluation_runs` (`runs` retention scope) and are never copied into general operational logs or telemetry exports.
+- **Non-blocking exporter degradation:** `BoundedTelemetryDispatcher` buffers failed/unavailable exports up to a bounded queue capacity (`256`), tracks `failure_count`, `buffered_count`, `dropped_count`, `last_error_code`, and `status="degraded"`, and **never** blocks or authorizes PEP/OPA/executor paths when telemetry sinks fail.
 
 Minimum evidence record:
 
@@ -131,4 +171,20 @@ GenAI semantic conventions can guide trace naming and token/latency attributes, 
 ## 6. Research basis
 
 The use of final-state oracles and repeated-run reliability is informed by [τ-bench](https://proceedings.iclr.cc/paper_files/paper/2025/file/1b126cc38b8638e07bef37e7b2bb72bf-Paper-Conference.pdf), which evaluates tool-agent-user tasks against target database state and proposes `pass^k`. Attack dimensions are informed by [ASB](https://arxiv.org/abs/2410.02644) and [OWASP’s LLM application risk list](https://owasp.org/projects/top-10-for-large-language-model-applications). The measurement and lifecycle framing is aligned with the [NIST Generative AI Profile](https://doi.org/10.6028/NIST.AI.600-1).
+
+## 7. Four-Lane Assurance & Remediation Boundary (Case 1 Brief Alignment)
+
+To satisfy Case 1 Minimum Technical Scope #5 without violating `AGENTS.md`:
+
+| Lane | Role & Examples | Authoritative Decision Power | Explicitly Forbidden |
+|---|---|---|---|
+| **1. Deterministic Checks & Oracles** | Schema validation, `AGENT_REGISTRY` capability allowlist, OPA Rego decision, canonical digest match, final-state SQL assertions, `S01–S25+` regression suite. | **Authoritative:** Sole gate for runtime `ALLOW`/`DENY`/`REQUIRE_APPROVAL` and pre-activation `CAND-*` release gates. | Using heuristics or model prose to waive deterministic denials. |
+| **2. Advisory Rule / Quality Graders** *(Implemented Phase 03 + Stage 01)* | Default `ReferenceRuleTextGrader` (`gar-rule-consistency-check-v2`) checks capability scope and `claim_state_mismatch` over redacted summaries; `groundedness_pct`, `relevance_pct`, and `hallucination_flag` remain `null` (`NOT_MEASURED`) unless a semantic judge + reference rubric run. | **Advisory telemetry only:** Detects oracle disagreements, preserves `null` on `GRADER_UNAVAILABLE`, and escalates to `HumanReviewDecision.PENDING`. | Acting as a runtime PEP/PDP, granting permissions, fabricating semantic scores, or overriding failed deterministic state checks. |
+| **3. Human Review** | Pre-execution approval (`APPROVE`/`REJECT`), `NEEDS_OPERATOR` resolution with evidence, risk-tier deployment sign-off, incident triage, flagged online sample review. | **Accountable authority:** Authorizes sensitive transitions, resolves ambiguous writes (`NEEDS_OPERATOR`), and approves Tier 3 promotions/resolutions. | Rubber-stamping modified digests or self-approving own actions (`is_self_approval` denied by OPA). |
+| **4. Automated Remediation** *(Implemented Phase 04)* | Fail-closed policy halts, `0.10.0` startup/manual read-only reconciliation, named `CircuitBreakerRegistry` (`CLOSED`/`OPEN`/`HALF_OPEN` single-flight probes), risk-tier-gated `select_compatible_fallback`, idempotent profile suspension & immutable `rollback_profile_version`. | **Bounded safety containment:** Stops unsafe/failing paths, respects `dry_run` preview & `OUTCOME_UNKNOWN` closure guards, and preserves durable state/incidents. | Blindly retrying ambiguous writes (`OUTCOME_UNKNOWN`) or downgrading `HIGH_CRITICAL` models without policy clearance. |
+
+### Offline Evaluation vs. Sampled Online Evaluation
+
+- **Offline Evaluation (`0.10.0` `app/evaluation/`):** Deterministic versioned scenarios (`S01–S25+`) + regression/adversarial cases executed on isolated synthetic state pre-activation (`CAND-*`) and on demand; yields deterministic oracle pass/fail and `pass^k`.
+- **Sampled Online Evaluation *(Implemented Phase 03 — `migrations/006_evaluation_assurance.sql`)*:** Deterministic risk-tier sampling (`LOW: 5%`, `MEDIUM: 20%`, `HIGH_CRITICAL: 50%`, opt-out enforced) storing only redacted digests and outcome summaries in `online_eval_samples` with `30`-day retention expiry, separated from `evaluation_runs` and surfaced in Assessment Reports with sample size (`n`), Wilson 95% confidence bounds, and missing-data disclosures.
 

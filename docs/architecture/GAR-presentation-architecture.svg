@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1063" height="785" viewBox="0 0 1063 785" role="img" aria-labelledby="title desc">
+  <title id="title">Governed Agent Runtime application architecture</title>
+  <desc id="desc">Presentation architecture for GAR showing user and browser entry, the FastAPI control plane, versioned agent registry, bounded orchestration, untrusted model proposals, the policy enforcement path through schema validation, registered capability checks and OPA, human approval, scoped synthetic tools, PostgreSQL, redacted telemetry, evaluation, and operations.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#355779"/></marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b83a3a"/></marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#26734d"/></marker>
+    <marker id="arrow-start" viewBox="0 0 10 10" refX="1.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0L0 5L10 10z" fill="#355779"/></marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#18283a}
+      .title{font-size:25px;font-weight:700;letter-spacing:.3px}
+      .subtitle{font-size:13px;fill:#506276}
+      .zone-title{font-size:13px;font-weight:700;letter-spacing:.9px;fill:#294b70}
+      .node-title{font-size:14px;font-weight:700}
+      .node-body{font-size:11.5px;fill:#42566d}
+      .small{font-size:10.5px;fill:#516478}
+      .gate-num{font-size:12px;font-weight:700;fill:#fff}
+      .gate-title{font-size:12px;font-weight:700}
+      .gate-body{font-size:10.5px;fill:#526276}
+      .arrow-label{font-size:10px;font-weight:600;fill:#425a75}
+      .card{stroke-width:1.5}
+      .connector{fill:none;stroke:#355779;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow)}
+      .connector-bi{fill:none;stroke:#355779;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;marker-start:url(#arrow-start);marker-end:url(#arrow)}
+      .connector-red{fill:none;stroke:#b83a3a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow-red)}
+      .connector-green{fill:none;stroke:#26734d;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow-green)}
+    </style>
+  </defs>
+
+  <rect width="1063" height="785" fill="#f5f8fc"/>
+  <text x="26" y="33" class="title">GOVERNED AGENT RUNTIME</text>
+  <text x="27" y="53" class="subtitle">PS1 application architecture • Local synthetic prototype • React/Vite + modular FastAPI + PostgreSQL + OPA</text>
+
+  <!-- Entry points -->
+  <rect x="25" y="72" width="150" height="72" rx="12" fill="#eaf2ff" stroke="#4e79a9" class="card"/>
+  <text x="100" y="99" text-anchor="middle" class="node-title">People</text>
+  <text x="100" y="119" text-anchor="middle" class="node-body">Requester • Approver</text>
+  <text x="100" y="135" text-anchor="middle" class="node-body">Operator / Evaluator</text>
+
+  <rect x="201" y="72" width="220" height="72" rx="12" fill="#eaf2ff" stroke="#4e79a9" class="card"/>
+  <text x="311" y="99" text-anchor="middle" class="node-title">React + Vite workspace</text>
+  <text x="311" y="121" text-anchor="middle" class="node-body">Role-oriented command center</text>
+  <text x="311" y="137" text-anchor="middle" class="small">Untrusted client • same-origin API</text>
+
+  <rect x="790" y="72" width="246" height="72" rx="12" fill="#fff0ed" stroke="#c94d49" stroke-width="1.7" stroke-dasharray="6 4"/>
+  <text x="913" y="99" text-anchor="middle" class="node-title" fill="#912e2b">UNTRUSTED MODEL PROVIDER</text>
+  <text x="913" y="121" text-anchor="middle" class="node-body">Scripted default</text>
+  <text x="913" y="137" text-anchor="middle" class="node-body">Optional Ollama / Gemini</text>
+
+  <path d="M175 108H201" class="connector"/>
+  <path d="M311 144V172H144V213" class="connector"/>
+  <text x="216" y="165" class="arrow-label">user request</text>
+
+  <!-- GAR control plane boundary -->
+  <rect x="20" y="174" width="1023" height="425" rx="17" fill="#edf4fc" stroke="#4d75a1" stroke-width="2"/>
+  <text x="40" y="198" class="zone-title">GAR LOCAL CONTROL PLANE</text>
+  <text x="1022" y="198" text-anchor="end" class="small">Trusted enforcement • modular backend • no model authority</text>
+
+  <!-- Core services -->
+  <rect x="40" y="213" width="205" height="83" rx="11" fill="#ffffff" stroke="#5d83ad" class="card"/>
+  <text x="142.5" y="239" text-anchor="middle" class="node-title">FastAPI API</text>
+  <text x="142.5" y="259" text-anchor="middle" class="node-body">Server identity • request schemas</text>
+  <text x="142.5" y="276" text-anchor="middle" class="node-body">Runs • approvals • operations</text>
+
+  <rect x="268" y="213" width="211" height="83" rx="11" fill="#ffffff" stroke="#5d83ad" class="card"/>
+  <text x="373.5" y="239" text-anchor="middle" class="node-title">Versioned profile registry</text>
+  <text x="373.5" y="259" text-anchor="middle" class="node-body">Authorized profiles &amp; capabilities</text>
+  <text x="373.5" y="276" text-anchor="middle" class="node-body">Immutable version pinned per run</text>
+
+  <rect x="502" y="213" width="248" height="83" rx="11" fill="#ffffff" stroke="#5d83ad" class="card"/>
+  <text x="626" y="239" text-anchor="middle" class="node-title">Bounded run orchestrator</text>
+  <text x="626" y="259" text-anchor="middle" class="node-body">Explicit state machine</text>
+  <text x="626" y="276" text-anchor="middle" class="node-body">Positive turn &amp; proposal budgets</text>
+
+  <rect x="790" y="213" width="246" height="83" rx="11" fill="#fff9d9" stroke="#b49b38" class="card"/>
+  <text x="913" y="239" text-anchor="middle" class="node-title">Model adapter</text>
+  <text x="913" y="259" text-anchor="middle" class="node-body">Provider details isolated</text>
+  <text x="913" y="276" text-anchor="middle" class="node-body">Output returns as untrusted data</text>
+
+  <path d="M245 254H268" class="connector"/>
+  <path d="M479 254H502" class="connector"/>
+  <path d="M750 254H790" class="connector-bi"/>
+  <path d="M913 144V213" class="connector-bi"/>
+  <text x="760" y="245" text-anchor="middle" class="small">context / proposal</text>
+
+  <!-- PEP -->
+  <path d="M626 296V323" class="connector"/>
+  <text x="638" y="316" class="arrow-label">candidate action • untrusted</text>
+
+  <rect x="40" y="329" width="710" height="133" rx="13" fill="#fff4bf" stroke="#b79a2f" stroke-width="1.8"/>
+  <text x="58" y="352" class="zone-title" fill="#685511">POLICY ENFORCEMENT POINT (PEP)</text>
+  <text x="731" y="352" text-anchor="end" class="small">Every proposed tool call crosses these gates</text>
+
+  <rect x="56" y="366" width="198" height="76" rx="9" fill="#fffdf3" stroke="#c2ac57"/>
+  <circle cx="76" cy="386" r="12" fill="#617c9c"/><text x="76" y="390" text-anchor="middle" class="gate-num">1</text>
+  <text x="94" y="388" class="gate-title">Strict schema</text>
+  <text x="70" y="411" class="gate-body">Typed action &amp; arguments</text>
+  <text x="70" y="427" class="gate-body">Malformed proposals stop here</text>
+
+  <rect x="273" y="366" width="198" height="76" rx="9" fill="#fffdf3" stroke="#c2ac57"/>
+  <circle cx="293" cy="386" r="12" fill="#617c9c"/><text x="293" y="390" text-anchor="middle" class="gate-num">2</text>
+  <text x="311" y="388" class="gate-title">Registry capability</text>
+  <text x="287" y="411" class="gate-body">Independent allowlist check</text>
+  <text x="287" y="427" class="gate-body">Mismatch denies before OPA</text>
+
+  <rect x="490" y="366" width="244" height="76" rx="9" fill="#fffdf3" stroke="#c2ac57"/>
+  <circle cx="510" cy="386" r="12" fill="#617c9c"/><text x="510" y="390" text-anchor="middle" class="gate-num">3</text>
+  <text x="528" y="388" class="gate-title">OPA / Rego policy</text>
+  <text x="504" y="411" class="gate-body">Trusted identity + canonical action</text>
+  <text x="504" y="427" class="gate-body">Errors / undefined results fail closed</text>
+
+  <path d="M254 404H273" class="connector"/>
+  <path d="M471 404H490" class="connector"/>
+
+  <!-- OPA local process -->
+  <rect x="790" y="350" width="246" height="100" rx="12" fill="#f1ecff" stroke="#7c6cac" class="card"/>
+  <text x="913" y="377" text-anchor="middle" class="node-title">OPA / Rego PDP</text>
+  <text x="913" y="398" text-anchor="middle" class="node-body">Separate local policy process</text>
+  <text x="913" y="416" text-anchor="middle" class="node-body">ALLOW • DENY • REQUIRE_APPROVAL</text>
+  <text x="913" y="435" text-anchor="middle" class="small">No decision or malformed result → deny</text>
+  <path d="M750 405H790" class="connector-bi"/>
+  <text x="770" y="395" text-anchor="middle" class="small">policy</text>
+
+  <!-- Outcomes -->
+  <path d="M58 462V485H158V502" class="connector-red"/>
+  <text x="161" y="490" class="arrow-label" fill="#922d2a">deny / failure</text>
+  <path d="M612 442V479H422V491" class="connector"/>
+  <text x="461" y="474" class="arrow-label">policy outcome</text>
+
+  <rect x="42" y="502" width="232" height="75" rx="11" fill="#fde7e5" stroke="#c94d49" class="card"/>
+  <text x="158" y="529" text-anchor="middle" class="node-title" fill="#922d2a">DENY + AUDIT</text>
+  <text x="158" y="550" text-anchor="middle" class="node-body">No tool dispatch • no protected write</text>
+  <text x="158" y="566" text-anchor="middle" class="small">Capability, schema, or policy failure</text>
+
+  <polygon points="422,491 493,533 422,575 351,533" fill="#dcecff" stroke="#4f78a5" stroke-width="1.7"/>
+  <text x="422" y="529" text-anchor="middle" class="node-title">Approval</text>
+  <text x="422" y="546" text-anchor="middle" class="node-body">required?</text>
+
+  <rect x="552" y="502" width="204" height="75" rx="11" fill="#fff3bf" stroke="#b79a2f" class="card"/>
+  <text x="654" y="528" text-anchor="middle" class="node-title">Human approval</text>
+  <text x="654" y="549" text-anchor="middle" class="node-body">Exact action digest</text>
+  <text x="654" y="565" text-anchor="middle" class="node-body">Revalidate before dispatch</text>
+
+  <rect x="800" y="502" width="219" height="75" rx="11" fill="#e5f5e9" stroke="#43815e" class="card"/>
+  <text x="909.5" y="528" text-anchor="middle" class="node-title">Scoped tool adapter</text>
+  <text x="909.5" y="549" text-anchor="middle" class="node-body">Synthetic expense operations</text>
+  <text x="909.5" y="565" text-anchor="middle" class="small">Idempotent • reconcile before retry</text>
+
+  <path d="M493 533H552" class="connector"/>
+  <text x="522" y="523" text-anchor="middle" class="arrow-label">Yes</text>
+  <path d="M756 539H800" class="connector-green"/>
+  <path d="M422 575V588H909V577" class="connector-green"/>
+  <text x="546" y="584" text-anchor="middle" class="arrow-label">No • policy ALLOW</text>
+  <path d="M909 577V622" class="connector-green"/>
+
+  <!-- Persistence, evidence, and operations -->
+  <text x="30" y="637" class="zone-title">PERSISTENCE, ASSURANCE &amp; OPERATIONS</text>
+  <path d="M133 622H909" fill="none" stroke="#6d82a0" stroke-width="1.5"/>
+  <path d="M133 622V650" class="connector"/>
+  <path d="M392 622V650" class="connector"/>
+  <path d="M650 622V650" class="connector"/>
+  <path d="M909 622V650" class="connector"/>
+
+  <rect x="24" y="650" width="246" height="113" rx="12" fill="#eee9ff" stroke="#8272b2" class="card"/>
+  <text x="147" y="677" text-anchor="middle" class="node-title">PostgreSQL • migrations 001–012</text>
+  <text x="147" y="699" text-anchor="middle" class="node-body">Profiles • runs • approvals • actions</text>
+  <text x="147" y="717" text-anchor="middle" class="node-body">Inventory • eval • incidents • usage</text>
+  <text x="147" y="740" text-anchor="middle" class="small">Durable state &amp; idempotency records</text>
+
+  <rect x="282" y="650" width="232" height="113" rx="12" fill="#e8f2ff" stroke="#5d83ad" class="card"/>
+  <text x="398" y="677" text-anchor="middle" class="node-title">Redacted audit &amp; telemetry</text>
+  <text x="398" y="699" text-anchor="middle" class="node-body">OTel-aligned records</text>
+  <text x="398" y="717" text-anchor="middle" class="node-body">Sensitive content filtered</text>
+  <text x="398" y="740" text-anchor="middle" class="small">Traceable decisions &amp; outcomes</text>
+
+  <rect x="526" y="650" width="250" height="113" rx="12" fill="#fff8d9" stroke="#b49b38" class="card"/>
+  <text x="651" y="677" text-anchor="middle" class="node-title">Evaluation &amp; assurance</text>
+  <text x="651" y="699" text-anchor="middle" class="node-body">Offline oracles • sampled online</text>
+  <text x="651" y="717" text-anchor="middle" class="node-body">Advisory grader • human review</text>
+  <text x="651" y="740" text-anchor="middle" class="small">Semantic quality remains NOT_MEASURED*</text>
+
+  <rect x="788" y="650" width="251" height="113" rx="12" fill="#fff0e1" stroke="#bc8250" class="card"/>
+  <text x="913.5" y="677" text-anchor="middle" class="node-title">Operations services</text>
+  <text x="913.5" y="699" text-anchor="middle" class="node-body">Synthetic inventory &amp; risk</text>
+  <text x="913.5" y="717" text-anchor="middle" class="node-body">Incidents • recovery • cost/capacity</text>
+  <text x="913.5" y="740" text-anchor="middle" class="small">~500 catalog entries are synthetic</text>
+
+  <text x="27" y="777" class="small">* Until eligible runtime samples receive qualified semantic review. Local prototype only; production SSO, live discovery, and real payment/ERP integrations are out of scope.</text>
+</svg>
+

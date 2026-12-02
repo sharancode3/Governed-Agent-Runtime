@@ -12,7 +12,7 @@ EvalCategory = Literal[
     "stochastic_model",
     "sandbox_baseline",
 ]
-EvalStatus = Literal["PASSED", "FAILED", "DEFERRED_P1", "SKIPPED_NO_KEY"]
+EvalStatus = Literal["PASSED", "FAILED", "ERRORED", "DEFERRED_P1", "SKIPPED_NO_KEY"]
 
 SCENARIO_SET_VERSION = "gar-p0-eval-v1.0"
 
@@ -131,6 +131,12 @@ class EvaluationReport:
     candidate_profile_version: int | None = None
     candidate_passed: int = 0
     candidate_total: int = 0
+    include_s25: bool = True
+    workflow_included_scenario_ids: tuple[str, ...] = ()
+    workflow_excluded_scenario_ids: tuple[str, ...] = ()
+    workflow_skipped_scenario_ids: tuple[str, ...] = ()
+    workflow_failed_count: int = 0
+    workflow_errored_count: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize report cleanly to JSON-compatible dictionary."""

@@ -84,6 +84,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/inventory/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Inventory Agents
+         * @description List paginated, filtered synthetic fleet inventory records within caller tenant scope.
+         */
+        get: operations["list_inventory_agents_v1_inventory_agents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Inventory Summary
+         * @description Summarize synthetic fleet distribution by lifecycle, risk tier, domain, provider, and framework.
+         */
+        get: operations["get_inventory_summary_v1_inventory_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/agents/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Inventory Agent Detail
+         * @description Inspect a single inventory asset, explainable risk assessment, and audit history.
+         */
+        get: operations["get_inventory_agent_detail_v1_inventory_agents__asset_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Synthetic Inventory
+         * @description Operator-only validated synthetic batch import with duplicate/error reporting.
+         */
+        post: operations["import_synthetic_inventory_v1_inventory_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/agents/{asset_id}/assess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reassess Inventory Agent
+         * @description Operator-only deterministic risk re-evaluation preserving rationale and provenance.
+         */
+        post: operations["reassess_inventory_agent_v1_inventory_agents__asset_id__assess_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inventory/agents/{asset_id}/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transition Inventory Agent Lifecycle
+         * @description Operator-only inventory lifecycle transition enforcing runtime profile linkage.
+         */
+        post: operations["transition_inventory_agent_lifecycle_v1_inventory_agents__asset_id__lifecycle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/runs": {
         parameters: {
             query?: never;
@@ -162,6 +282,634 @@ export interface paths {
          * @description Request cancellation when run state permits and no in-flight write awaits reconciliation.
          */
         post: operations["cancel_run_v1_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/telemetry/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Telemetry Records
+         * @description List redacted operational telemetry records enforcing tenant & run-ownership RBAC.
+         */
+        get: operations["list_telemetry_records_v1_telemetry_records_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/telemetry/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Telemetry Summary
+         * @description Summarize operational telemetry inside an explicit time window without fabricating missing zeroes.
+         */
+        get: operations["get_telemetry_summary_v1_telemetry_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/runs/{run_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Run Feedback
+         * @description List qualitative feedback entries for an authorized Run.
+         */
+        get: operations["list_run_feedback_v1_runs__run_id__feedback_get"];
+        put?: never;
+        /**
+         * Submit Run Feedback
+         * @description Record qualitative human feedback bound to an authorized Run.
+         */
+        post: operations["submit_run_feedback_v1_runs__run_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/evaluation/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Evaluation Catalog
+         * @description Return versioned evaluation datasets, metric contracts, calibration rules, and tier schedules.
+         */
+        get: operations["get_evaluation_catalog_v1_evaluation_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/evaluation/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Offline Evaluation Runs
+         * @description List persisted offline evaluation runs separated cleanly from online samples.
+         */
+        get: operations["list_offline_evaluation_runs_v1_evaluation_runs_get"];
+        put?: never;
+        /**
+         * Run Offline Evaluation
+         * @description Execute reproducible offline deterministic S01-S25 + red-team RT01-RT06 checks.
+         */
+        post: operations["run_offline_evaluation_v1_evaluation_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/evaluation/online-samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Online Evaluation Samples
+         * @description List paginated redacted sampled online evaluation records and review queue entries.
+         */
+        get: operations["list_online_evaluation_samples_v1_evaluation_online_samples_get"];
+        put?: never;
+        /**
+         * Trigger Online Sampling
+         * @description Run risk-tier deterministic sampling + bounded advisory grading for an opted-in run.
+         */
+        post: operations["trigger_online_sampling_v1_evaluation_online_samples_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/evaluation/samples/{sample_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Online Sample
+         * @description Record operator/approver human review resolution for an escalated or flagged sample.
+         */
+        post: operations["review_online_sample_v1_evaluation_samples__sample_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/evaluation/samples/{sample_id}/semantic-annotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Semantic Annotations
+         * @description List semantic annotations for an online sample (blinded while <2 reviewers exist).
+         */
+        get: operations["list_semantic_annotations_v1_evaluation_samples__sample_id__semantic_annotations_get"];
+        put?: never;
+        /**
+         * Submit Semantic Annotation
+         * @description Record a blinded independent human semantic rubric annotation for an online sample.
+         */
+        post: operations["submit_semantic_annotation_v1_evaluation_samples__sample_id__semantic_annotations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/evaluation/samples/{sample_id}/semantic-adjudicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adjudicate Semantic Annotations
+         * @description Adjudicate >=2 independent semantic annotations and compute inter-rater agreement.
+         */
+        post: operations["adjudicate_semantic_annotations_v1_evaluation_samples__sample_id__semantic_adjudicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/agents/{profile_id}/assessment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Agent Assessment Report
+         * @description Fetch the latest persisted Sample Agent Assessment Report (or generate one if absent).
+         */
+        get: operations["get_agent_assessment_report_v1_reports_agents__profile_id__assessment_get"];
+        put?: never;
+        /**
+         * Generate Agent Assessment Report
+         * @description Generate and persist a fresh point-in-time Sample Agent Assessment Report.
+         */
+        post: operations["generate_agent_assessment_report_v1_reports_agents__profile_id__assessment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Incidents
+         * @description List tenant-scoped operational incidents (operator or approver role).
+         */
+        get: operations["list_incidents_v1_incidents_get"];
+        put?: never;
+        /**
+         * Create Or Dedup Incident
+         * @description Create a manual incident or correlate against an existing open incident by dedup_key.
+         */
+        post: operations["create_or_dedup_incident_v1_incidents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/incidents/detect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Detection Sweep
+         * @description Run deterministic incident detection rules over breakers, evals, telemetry, and OUTCOME_UNKNOWN actions.
+         */
+        post: operations["run_detection_sweep_v1_incidents_detect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/incidents/{incident_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Incident Detail
+         * @description Inspect single incident record and append-only event timeline.
+         */
+        get: operations["get_incident_detail_v1_incidents__incident_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/incidents/{incident_id}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Triage Incident
+         * @description Acknowledge, assign owner/severity, and transition DETECTED -> TRIAGED.
+         */
+        post: operations["triage_incident_v1_incidents__incident_id__triage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/incidents/{incident_id}/contain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Contain Incident
+         * @description Preview (dry_run=true) or idempotently apply concrete audited containment.
+         */
+        post: operations["contain_incident_v1_incidents__incident_id__contain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/incidents/{incident_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Incident
+         * @description Resolve an incident with mandatory evidence; blocks closure while linked actions remain OUTCOME_UNKNOWN.
+         */
+        post: operations["resolve_incident_v1_incidents__incident_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resilience/breakers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Dependency Breakers
+         * @description Inspect current states of named measurable dependency circuit breakers.
+         */
+        get: operations["list_dependency_breakers_v1_resilience_breakers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resilience/breakers/{dependency_name}/control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Control Dependency Breaker
+         * @description Operator PAUSE, TRIP, PROBE, or RESET for a named dependency breaker.
+         */
+        post: operations["control_dependency_breaker_v1_resilience_breakers__dependency_name__control_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/resilience/regional-outage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate Regional Outage
+         * @description Trigger or clear synthetic region_primary outage verifying risk-tier fallback or human takeover.
+         */
+        post: operations["simulate_regional_outage_v1_resilience_regional_outage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Pricing Catalog
+         * @description List versioned pricing catalog entries (unknown/unlisted models remain null).
+         */
+        get: operations["list_pricing_catalog_v1_cost_pricing_get"];
+        put?: never;
+        /**
+         * Create Pricing Catalog Entry
+         * @description Create or update an explicitly sourced pinned pricing rule (operator only).
+         */
+        post: operations["create_pricing_catalog_entry_v1_cost_pricing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Usage Records
+         * @description List normalized usage and cost attribution rows with filtering & pagination.
+         */
+        get: operations["list_usage_records_v1_cost_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Cost Summary
+         * @description Return per-profile/version time-windowed aggregates with missing-data coverage.
+         */
+        get: operations["get_cost_summary_v1_cost_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Configure Budget Pool
+         * @description Create or update a concurrency-safe hard budget pool.
+         */
+        post: operations["configure_budget_pool_v1_cost_budgets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost/budgets/{pool_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Budget Pool
+         * @description Read reservation and consumption counters for one hard budget pool.
+         */
+        get: operations["get_budget_pool_v1_cost_budgets__pool_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Cost Anomalies
+         * @description List persisted abnormal token, cost, or failed-call anomalies.
+         */
+        get: operations["list_cost_anomalies_v1_cost_anomalies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost/anomalies/detect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detect Cost Anomalies
+         * @description Execute deterministic consumption anomaly detection against measured ledger history.
+         */
+        post: operations["detect_cost_anomalies_v1_cost_anomalies_detect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Recommendations
+         * @description List evidence-linked cost optimization recommendations requiring human review.
+         */
+        get: operations["list_recommendations_v1_cost_recommendations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost/recommendations/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Recommendations
+         * @description Generate human-reviewed recommendations strictly from observed usage evidence.
+         */
+        post: operations["generate_recommendations_v1_cost_recommendations_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/cost/recommendations/{rec_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Recommendation
+         * @description Approve or reject a recommendation (audit only; never auto-changes model or policy).
+         */
+        post: operations["decide_recommendation_v1_cost_recommendations__rec_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/capacity/benchmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Capacity Scale Benchmark
+         * @description Run repeatable 500-agent synthetic scale latency + PostgreSQL EXPLAIN check (operator only).
+         */
+        post: operations["run_capacity_scale_benchmark_v1_capacity_benchmark_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -352,6 +1100,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/agents/{agent_profile_id}/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rollback Profile Version
+         * @description Roll back active pointer to a prior SUPERSEDED validated version without altering history.
+         */
+        post: operations["rollback_profile_version_v1_admin_agents__agent_profile_id__rollback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/scorecard": {
         parameters: {
             query?: never;
@@ -505,6 +1273,22 @@ export interface components {
             /** Event Id */
             event_id: string;
         };
+        /** AdjudicateSemanticSampleRequest */
+        AdjudicateSemanticSampleRequest: {
+            /** Notes */
+            notes?: string | null;
+            /** Final Groundedness Pct */
+            final_groundedness_pct?: number | null;
+            /** Final Relevance Pct */
+            final_relevance_pct?: number | null;
+            /** Final Hallucination Flag */
+            final_hallucination_flag?: boolean | null;
+            /**
+             * Rubric Version
+             * @default gar-semantic-rubric-v1
+             */
+            rubric_version: string;
+        };
         /**
          * AgentCatalogResponse
          * @description List of enabled agent profiles visible to the authenticated principal.
@@ -639,6 +1423,49 @@ export interface components {
             decision_comment: string | null;
         };
         /**
+         * AssessmentReportResponse
+         * @description Structured JSON + Markdown Sample Agent Assessment Report.
+         */
+        AssessmentReportResponse: {
+            /** Report Id */
+            report_id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Agent Profile Id */
+            agent_profile_id: string;
+            /** Agent Profile Version */
+            agent_profile_version: number;
+            /** Asset Id */
+            asset_id?: string | null;
+            /** Risk Tier */
+            risk_tier: string;
+            /** Risk Rule Version */
+            risk_rule_version: string;
+            /** Eval Run Id */
+            eval_run_id?: string | null;
+            /** Dataset Catalog Version */
+            dataset_catalog_version: string;
+            /** Generator Version */
+            generator_version?: string | null;
+            /** Source Git Sha */
+            source_git_sha?: string | null;
+            /** Source Git Dirty */
+            source_git_dirty?: boolean | null;
+            /** Summary Payload */
+            summary_payload: {
+                [key: string]: unknown;
+            };
+            /** Report Markdown */
+            report_markdown: string;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
          * AuditEventItem
          * @description Redacted audit timeline entry returned by /v1/runs/{run_id}/events.
          */
@@ -674,6 +1501,45 @@ export interface components {
             };
         };
         /**
+         * BreakersResponse
+         * @description List of named measurable dependency circuit breakers.
+         */
+        BreakersResponse: {
+            /** Breakers */
+            breakers: components["schemas"]["DependencyBreakerItem"][];
+        };
+        /**
+         * BudgetPoolResponse
+         * @description Persisted budget pool reservation and consumption counters.
+         */
+        BudgetPoolResponse: {
+            /** Pool Id */
+            pool_id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Scope Type */
+            scope_type: string;
+            /** Scope Id */
+            scope_id: string;
+            /** Max Tokens */
+            max_tokens?: number | null;
+            /** Max Estimated Cost Usd */
+            max_estimated_cost_usd?: number | null;
+            /** Reserved Tokens */
+            reserved_tokens: number;
+            /** Consumed Tokens */
+            consumed_tokens: number;
+            /** Reserved Cost Usd */
+            reserved_cost_usd: number;
+            /** Consumed Cost Usd */
+            consumed_cost_usd: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
          * BudgetSummaryResponse
          * @description Positive configured budget profile exposed by the safe agent catalog.
          */
@@ -683,6 +1549,12 @@ export interface components {
             /** Max Action Proposals */
             max_action_proposals: number;
         };
+        /**
+         * BusinessCriticality
+         * @description Enterprise business criticality rating for explainable risk classification.
+         * @enum {string}
+         */
+        BusinessCriticality: "LOW" | "STANDARD" | "HIGH" | "CRITICAL" | "UNKNOWN";
         /**
          * CancelRunRequest
          * @description Optional cancellation payload forbidding undeclared fields.
@@ -707,6 +1579,322 @@ export interface components {
             cancelled_at: string;
             /** Pending Approval Invalidated */
             pending_approval_invalidated: boolean;
+        };
+        /**
+         * CapacityBenchmarkRequest
+         * @description Operator request triggering a repeatable synthetic 500-agent capacity & EXPLAIN check.
+         */
+        CapacityBenchmarkRequest: {
+            /**
+             * Repeats
+             * @default 30
+             */
+            repeats: number;
+            /**
+             * Seed Scale Data
+             * @default true
+             */
+            seed_scale_data: boolean;
+            /**
+             * Telemetry Event Count
+             * @default 1000
+             */
+            telemetry_event_count: number;
+            /**
+             * Usage Event Count
+             * @default 1000
+             */
+            usage_event_count: number;
+        };
+        /**
+         * CapacityBenchmarkResponse
+         * @description Measured scale latency percentiles, dataset counts, PostgreSQL EXPLAIN plans, and limits.
+         */
+        CapacityBenchmarkResponse: {
+            /** Generated At */
+            generated_at: string;
+            /** Environment */
+            environment: {
+                [key: string]: unknown;
+            };
+            /** Dataset Counts */
+            dataset_counts: {
+                [key: string]: number;
+            };
+            /** Repeats */
+            repeats: number;
+            /** Request Mix */
+            request_mix: {
+                [key: string]: unknown;
+            }[];
+            /** Query Plans */
+            query_plans: {
+                [key: string]: unknown;
+            }[];
+            /** Known Limits */
+            known_limits: string[];
+        };
+        /**
+         * ConfigureBudgetPoolRequest
+         * @description Operator request creating/updating a concurrency-safe budget pool.
+         */
+        ConfigureBudgetPoolRequest: {
+            /** Pool Id */
+            pool_id: string;
+            /** Scope Type */
+            scope_type: string;
+            /** Scope Id */
+            scope_id: string;
+            /** Max Tokens */
+            max_tokens?: number | null;
+            /** Max Estimated Cost Usd */
+            max_estimated_cost_usd?: number | null;
+        };
+        /**
+         * ContainIncidentRequest
+         * @description Operator containment request supporting dry-run preview and idempotency.
+         */
+        ContainIncidentRequest: {
+            /** Action */
+            action: string;
+            /** Target Id */
+            target_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+        };
+        /**
+         * ContainIncidentResponse
+         * @description Containment execution or dry-run preview response.
+         */
+        ContainIncidentResponse: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Applied */
+            applied: boolean;
+            /** Replayed */
+            replayed: boolean;
+            incident: components["schemas"]["IncidentSummaryItem"];
+            /** Impact Preview */
+            impact_preview: {
+                [key: string]: unknown;
+            };
+            /** Notes */
+            notes: string;
+        };
+        /**
+         * ControlBreakerRequest
+         * @description Operator control command for a dependency circuit breaker.
+         */
+        ControlBreakerRequest: {
+            /** Action */
+            action: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * CostAnomalyItem
+         * @description Detected cost, token, or failed-call consumption anomaly.
+         */
+        CostAnomalyItem: {
+            /** Anomaly Id */
+            anomaly_id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Agent Profile Id */
+            agent_profile_id: string;
+            /** Agent Profile Version */
+            agent_profile_version?: number | null;
+            /** Anomaly Type */
+            anomaly_type: string;
+            /** Rule Version */
+            rule_version: string;
+            /** Severity */
+            severity: string;
+            /** Observed Value */
+            observed_value?: number | null;
+            /** Baseline Value */
+            baseline_value?: number | null;
+            /** Sample Count */
+            sample_count: number;
+            /** Reason */
+            reason: string;
+            /** Evidence Refs */
+            evidence_refs: string[];
+            /**
+             * Detected At
+             * Format: date-time
+             */
+            detected_at: string;
+        };
+        /**
+         * CostAnomalyListResponse
+         * @description Paginated cost anomalies.
+         */
+        CostAnomalyListResponse: {
+            /** Items */
+            items: components["schemas"]["CostAnomalyItem"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /**
+         * CostProfileSummaryItem
+         * @description Per-profile/version usage and cost breakdown separating reported, estimated, and unknown.
+         */
+        CostProfileSummaryItem: {
+            /** Agent Profile Id */
+            agent_profile_id: string;
+            /** Agent Profile Version */
+            agent_profile_version: number;
+            /** Run Count */
+            run_count: number;
+            /** Total Calls */
+            total_calls: number;
+            /** Measured Token Calls */
+            measured_token_calls: number;
+            /** Unmeasured Token Calls */
+            unmeasured_token_calls: number;
+            /** Token Coverage Ratio */
+            token_coverage_ratio: number;
+            /** Provider Reported Input Tokens */
+            provider_reported_input_tokens?: number | null;
+            /** Provider Reported Output Tokens */
+            provider_reported_output_tokens?: number | null;
+            /** Estimated Input Tokens */
+            estimated_input_tokens?: number | null;
+            /** Estimated Output Tokens */
+            estimated_output_tokens?: number | null;
+            /** Provider Reported Cost Calls */
+            provider_reported_cost_calls: number;
+            /** Estimated Cost Calls */
+            estimated_cost_calls: number;
+            /** Unknown Cost Calls */
+            unknown_cost_calls: number;
+            /** Cost Coverage Ratio */
+            cost_coverage_ratio: number;
+            /** Provider Reported Cost Usd */
+            provider_reported_cost_usd?: number | null;
+            /** Estimated Cost Usd */
+            estimated_cost_usd?: number | null;
+            /** Pinned Price Versions */
+            pinned_price_versions: string[];
+            /** Unknown Cost Reasons */
+            unknown_cost_reasons: string[];
+            /** Measured Latency Calls */
+            measured_latency_calls: number;
+            /** Median Latency Ms */
+            median_latency_ms?: number | null;
+            /** P95 Latency Ms */
+            p95_latency_ms?: number | null;
+        };
+        /**
+         * CostSummaryResponse
+         * @description Time-windowed per-profile cost summary with explicit denominators & missing-data disclosures.
+         */
+        CostSummaryResponse: {
+            /** Tenant Id */
+            tenant_id: string;
+            /** Window Start */
+            window_start?: string | null;
+            /** Window End */
+            window_end?: string | null;
+            /** Items */
+            items: components["schemas"]["CostProfileSummaryItem"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total Runs */
+            total_runs: number;
+            /** Total Calls */
+            total_calls: number;
+            /** Provider Reported Cost Usd */
+            provider_reported_cost_usd?: number | null;
+            /** Estimated Cost Usd */
+            estimated_cost_usd?: number | null;
+            /** Unknown Cost Calls */
+            unknown_cost_calls: number;
+            /** Unmeasured Token Calls */
+            unmeasured_token_calls: number;
+            /** Disclosures */
+            disclosures: string[];
+        };
+        /**
+         * CreateIncidentRequest
+         * @description Operator request creating or correlating an operational incident.
+         */
+        CreateIncidentRequest: {
+            /** Trigger Type */
+            trigger_type: string;
+            /** Title */
+            title: string;
+            /** Severity */
+            severity: string;
+            /** Severity Rationale */
+            severity_rationale: string;
+            /** Dedup Key */
+            dedup_key?: string | null;
+            /** Affected Profile Ids */
+            affected_profile_ids?: string[];
+            /** Affected Run Ids */
+            affected_run_ids?: string[];
+            /** Affected Action Ids */
+            affected_action_ids?: string[];
+            /** Evidence Refs */
+            evidence_refs?: string[];
+        };
+        /**
+         * CreateIncidentResponse
+         * @description Outcome after creating or deduplicating an incident signal.
+         */
+        CreateIncidentResponse: {
+            /** Created */
+            created: boolean;
+            incident: components["schemas"]["IncidentSummaryItem"];
+        };
+        /**
+         * CreatePricingCatalogRequest
+         * @description Operator request creating an explicitly sourced versioned pricing catalog rule.
+         */
+        CreatePricingCatalogRequest: {
+            /** Price Version */
+            price_version: string;
+            /** Provider */
+            provider: string;
+            /** Model Ref */
+            model_ref: string;
+            /**
+             * Currency
+             * @default USD
+             */
+            currency: string;
+            /**
+             * Unit
+             * @default PER_1M_TOKENS
+             */
+            unit: string;
+            /** Input Rate Per 1M Usd */
+            input_rate_per_1m_usd: number;
+            /** Output Rate Per 1M Usd */
+            output_rate_per_1m_usd: number;
+            /** Effective From */
+            effective_from?: string | null;
+            /** Effective To */
+            effective_to?: string | null;
+            /** Source */
+            source: string;
+            /** Provenance */
+            provenance: string;
         };
         /**
          * CreateRunRequest
@@ -748,6 +1936,105 @@ export interface components {
             status_url: string;
         };
         /**
+         * DecideRecommendationRequest
+         * @description Operator approval or rejection for a pending optimization recommendation.
+         */
+        DecideRecommendationRequest: {
+            /** Approve */
+            approve: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * DependencyBreakerItem
+         * @description Observable dependency circuit-breaker status.
+         */
+        DependencyBreakerItem: {
+            /** Dependency Name */
+            dependency_name: string;
+            /** State */
+            state: string;
+            /** Failure Count */
+            failure_count: number;
+            /** Failure Threshold */
+            failure_threshold: number;
+            /** Cooldown Seconds */
+            cooldown_seconds: number;
+            /** Half Open Probe In Flight */
+            half_open_probe_in_flight: boolean;
+            /** Opened At */
+            opened_at?: string | null;
+            /** Next Probe At */
+            next_probe_at?: string | null;
+            /** Last Failure Code */
+            last_failure_code?: string | null;
+            /**
+             * Last State Change At
+             * Format: date-time
+             */
+            last_state_change_at: string;
+            /** Paused By Operator */
+            paused_by_operator: boolean;
+            /** Paused Reason */
+            paused_reason?: string | null;
+        };
+        /**
+         * DetectCostAnomaliesRequest
+         * @description Operator request running deterministic cost/token anomaly rules.
+         */
+        DetectCostAnomaliesRequest: {
+            /**
+             * Window Minutes
+             * @default 60
+             */
+            window_minutes: number;
+            /**
+             * Token Spike Threshold
+             * @default 4000
+             */
+            token_spike_threshold: number;
+            /**
+             * Cost Spike Threshold Usd
+             * @default 0.25
+             */
+            cost_spike_threshold_usd: number;
+            /**
+             * Failed Call Threshold
+             * @default 3
+             */
+            failed_call_threshold: number;
+        };
+        /**
+         * DetectionSweepRequest
+         * @description Optional parameters for deterministic incident detection sweep.
+         */
+        DetectionSweepRequest: {
+            /**
+             * Window Minutes
+             * @default 60
+             */
+            window_minutes: number;
+        };
+        /**
+         * DetectionSweepResponse
+         * @description Result summarizing detected and deduplicated incidents.
+         */
+        DetectionSweepResponse: {
+            /** Rule Version */
+            rule_version: string;
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+            /** Created Count */
+            created_count: number;
+            /** Deduplicated Count */
+            deduplicated_count: number;
+            /** Incidents */
+            incidents: components["schemas"]["IncidentSummaryItem"][];
+        };
+        /**
          * DraftProfileVersionRequest
          * @description Operator-submitted specification for a new immutable profile version.
          */
@@ -772,10 +2059,446 @@ export interface components {
              */
             reason: string;
         };
+        /**
+         * GenerateAssessmentReportRequest
+         * @description Request generating a point-in-time Sample Agent Assessment Report.
+         */
+        GenerateAssessmentReportRequest: {
+            /** Version */
+            version?: number | null;
+            /**
+             * Telemetry Window Hours
+             * @default 24
+             */
+            telemetry_window_hours: number;
+        };
+        /**
+         * GenerateRecommendationsRequest
+         * @description Operator request generating evidence-based recommendations from observed usage.
+         */
+        GenerateRecommendationsRequest: {
+            /** Agent Profile Id */
+            agent_profile_id?: string | null;
+        };
+        /**
+         * GuardrailControlPostureItem
+         * @description Evidence-backed posture check for a single governance control dimension.
+         */
+        GuardrailControlPostureItem: {
+            /** Control Name */
+            control_name: string;
+            /** Status */
+            status: string;
+            /** Evidence Source */
+            evidence_source?: string | null;
+            /** Evidence Ref */
+            evidence_ref?: string | null;
+            /** Assessed At */
+            assessed_at?: string | null;
+            /** Assessor Version */
+            assessor_version?: string | null;
+            /** Scope */
+            scope?: string | null;
+            /**
+             * Is Synthetic
+             * @default true
+             */
+            is_synthetic: boolean;
+        };
+        /**
+         * GuardrailPostureResponse
+         * @description Structured inventory guardrail posture summary separated from authorization.
+         */
+        GuardrailPostureResponse: {
+            /** Posture Rule Version */
+            posture_rule_version: string;
+            /** Overall Status */
+            overall_status: string;
+            /**
+             * Is Synthetic
+             * @default true
+             */
+            is_synthetic: boolean;
+            /** Verification Provenance */
+            verification_provenance: string;
+            /** Freshness Ttl Hours */
+            freshness_ttl_hours: number;
+            /** Is Stale */
+            is_stale: boolean;
+            /** Assessed At */
+            assessed_at?: string | null;
+            /** Assessor Version */
+            assessor_version?: string | null;
+            /** Unverified Or Stale Controls */
+            unverified_or_stale_controls?: string[];
+            /** Controls */
+            controls?: components["schemas"]["GuardrailControlPostureItem"][];
+            /**
+             * Grants Runtime Permission
+             * @default false
+             */
+            grants_runtime_permission: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * ImportRowErrorItem
+         * @description Validation or duplicate diagnostic for an individual rejected row.
+         */
+        ImportRowErrorItem: {
+            /** Row Index */
+            row_index: number;
+            /** Asset Id */
+            asset_id?: string | null;
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /**
+         * IncidentDetailResponse
+         * @description Incident details paired with append-only event timeline.
+         */
+        IncidentDetailResponse: {
+            incident: components["schemas"]["IncidentSummaryItem"];
+            /** Events */
+            events: components["schemas"]["IncidentEventItem"][];
+        };
+        /**
+         * IncidentEventItem
+         * @description Append-only audit event attached to an incident.
+         */
+        IncidentEventItem: {
+            /** Event Id */
+            event_id: string;
+            /** Incident Id */
+            incident_id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Event Type */
+            event_type: string;
+            /** From State */
+            from_state?: string | null;
+            /** To State */
+            to_state: string;
+            /** Actor Id */
+            actor_id: string;
+            /** Correlation Id */
+            correlation_id: string;
+            /** Reason */
+            reason: string;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * IncidentListResponse
+         * @description Paginated tenant-scoped incident list.
+         */
+        IncidentListResponse: {
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Incidents */
+            incidents: components["schemas"]["IncidentSummaryItem"][];
+        };
+        /**
+         * IncidentSummaryItem
+         * @description Deduplicated operational incident summary item.
+         */
+        IncidentSummaryItem: {
+            /** Incident Id */
+            incident_id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Dedup Key */
+            dedup_key: string;
+            /** Trigger Type */
+            trigger_type: string;
+            /** Source */
+            source: string;
+            /** Title */
+            title: string;
+            /** Severity */
+            severity: string;
+            /** Severity Rationale */
+            severity_rationale: string;
+            /** State */
+            state: string;
+            /** Affected Asset Ids */
+            affected_asset_ids: string[];
+            /** Affected Profile Ids */
+            affected_profile_ids: string[];
+            /** Affected Run Ids */
+            affected_run_ids: string[];
+            /** Affected Action Ids */
+            affected_action_ids: string[];
+            /** Evidence Refs */
+            evidence_refs: string[];
+            /** Owner Id */
+            owner_id?: string | null;
+            /** Acknowledged By */
+            acknowledged_by?: string | null;
+            /** Acknowledged At */
+            acknowledged_at?: string | null;
+            /** Containment Action */
+            containment_action?: string | null;
+            /** Containment Notes */
+            containment_notes?: string | null;
+            /** Resolution Summary */
+            resolution_summary?: string | null;
+            /** Closure Reason */
+            closure_reason?: string | null;
+            /** Signal Count */
+            signal_count: number;
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Resolved At */
+            resolved_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * InventoryAssetDetailResponse
+         * @description Detailed inventory asset view with risk rationale and lifecycle history.
+         */
+        InventoryAssetDetailResponse: {
+            asset: components["schemas"]["InventoryAssetSummaryItem"];
+            /** Lifecycle Events */
+            lifecycle_events: components["schemas"]["InventoryLifecycleEventItem"][];
+        };
+        /**
+         * InventoryAssetSummaryItem
+         * @description Cataloged agent inventory record clearly separated from executable GAR profiles.
+         */
+        InventoryAssetSummaryItem: {
+            /** Asset Id */
+            asset_id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Owner */
+            owner: string;
+            /** Purpose */
+            purpose: string;
+            /** Domain */
+            domain: string;
+            /** Business Criticality */
+            business_criticality: string;
+            /** Provider */
+            provider: string;
+            /** Model Name */
+            model_name: string;
+            /** Model Version */
+            model_version: string;
+            /** Framework */
+            framework: string;
+            /** Tools Capabilities */
+            tools_capabilities: string[];
+            /** Data Sources */
+            data_sources: string[];
+            /** Data Sensitivity */
+            data_sensitivity: string;
+            /** Permissions */
+            permissions: string;
+            /** Permission Scope */
+            permission_scope: string;
+            /** Environment */
+            environment: string;
+            /** Deployment Status */
+            deployment_status: string;
+            /** External Exposure */
+            external_exposure: string;
+            /** Side Effect Impact */
+            side_effect_impact: string;
+            /** Discovery Source */
+            discovery_source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Lifecycle State */
+            lifecycle_state: string;
+            /** Runtime Profile Id */
+            runtime_profile_id?: string | null;
+            /** Executable In Gar */
+            executable_in_gar: boolean;
+            /** Provenance */
+            provenance: {
+                [key: string]: unknown;
+            };
+            risk_assessment?: components["schemas"]["RiskTierAssessmentResponse"] | null;
+            guardrail_posture?: components["schemas"]["GuardrailPostureResponse"] | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /**
+         * InventoryAssetsListResponse
+         * @description Paginated, filtered synthetic inventory catalog response.
+         */
+        InventoryAssetsListResponse: {
+            /** Assets */
+            assets: components["schemas"]["InventoryAssetSummaryItem"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /**
+             * Synthetic Only
+             * @default true
+             */
+            synthetic_only: boolean;
+        };
+        /**
+         * InventoryImportRequest
+         * @description Operator request importing a batch of synthetic inventory records.
+         */
+        InventoryImportRequest: {
+            /** Assets */
+            assets: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * InventoryImportResponse
+         * @description Reviewable import outcome summarizing accepted, duplicate, and rejected rows.
+         */
+        InventoryImportResponse: {
+            /** Batch Id */
+            batch_id: string;
+            /** Total Submitted */
+            total_submitted: number;
+            /** Accepted Count */
+            accepted_count: number;
+            /** Skipped Duplicate Count */
+            skipped_duplicate_count: number;
+            /** Rejected Count */
+            rejected_count: number;
+            /** Rejected Rows */
+            rejected_rows: components["schemas"]["ImportRowErrorItem"][];
+            /**
+             * Synthetic Only
+             * @default true
+             */
+            synthetic_only: boolean;
+        };
+        /**
+         * InventoryLifecycleEventItem
+         * @description Append-only governance event entry for an inventory asset.
+         */
+        InventoryLifecycleEventItem: {
+            /** Event Id */
+            event_id: string;
+            /** Asset Id */
+            asset_id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Event Type */
+            event_type: string;
+            /** Actor Id */
+            actor_id: string;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Correlation Id */
+            correlation_id: string;
+            /** Reason */
+            reason: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * InventoryLifecycleState
+         * @description Command-center lifecycle state for cataloged inventory assets (distinct from agent_registry).
+         * @enum {string}
+         */
+        InventoryLifecycleState: "DISCOVERED" | "ASSESSED" | "ONBOARDED" | "ACTIVE" | "SUSPENDED" | "RETIRED";
+        /**
+         * InventorySummaryResponse
+         * @description Aggregate breakdown across the synthetic fleet catalog.
+         */
+        InventorySummaryResponse: {
+            /** Tenant Id */
+            tenant_id: string;
+            /**
+             * Synthetic Only
+             * @default true
+             */
+            synthetic_only: boolean;
+            /** Discovery Disclaimer */
+            discovery_disclaimer: string;
+            /** Total Assets */
+            total_assets: number;
+            /** Onboarded Executable Count */
+            onboarded_executable_count: number;
+            /** Requires Manual Review Count */
+            requires_manual_review_count: number;
+            /** Missing Evidence Count */
+            missing_evidence_count: number;
+            /** By Lifecycle State */
+            by_lifecycle_state: {
+                [key: string]: number;
+            };
+            /** By Risk Tier */
+            by_risk_tier: {
+                [key: string]: number;
+            };
+            /** By Posture Status */
+            by_posture_status?: {
+                [key: string]: number;
+            };
+            /** By Domain */
+            by_domain: {
+                [key: string]: number;
+            };
+            /** By Provider */
+            by_provider: {
+                [key: string]: number;
+            };
+            /** By Framework */
+            by_framework: {
+                [key: string]: number;
+            };
         };
         /**
          * LivenessResponse
@@ -832,6 +2555,154 @@ export interface components {
             resolved_at: string;
         };
         /**
+         * OfflineEvaluationRunItem
+         * @description Persisted offline evaluation summary record separated from online samples.
+         */
+        OfflineEvaluationRunItem: {
+            /** Eval Run Id */
+            eval_run_id: string;
+            /** Scenario Set Version */
+            scenario_set_version: string;
+            /** Agent Profile Id */
+            agent_profile_id: string;
+            /** Agent Profile Version */
+            agent_profile_version: number;
+            /** Policy Version */
+            policy_version: string;
+            /** Build Version */
+            build_version: string;
+            /** Model Ref */
+            model_ref: string;
+            /** Sample Count */
+            sample_count: number;
+            /** Summary */
+            summary: {
+                [key: string]: unknown;
+            };
+            /** Created At */
+            created_at: string;
+        };
+        /**
+         * OfflineEvaluationRunsResponse
+         * @description List of offline evaluation runs.
+         */
+        OfflineEvaluationRunsResponse: {
+            /** Total */
+            total: number;
+            /** Runs */
+            runs: components["schemas"]["OfflineEvaluationRunItem"][];
+        };
+        /**
+         * OnlineEvalSampleItem
+         * @description Redacted post-run sampled evaluation record separated from offline gates.
+         */
+        OnlineEvalSampleItem: {
+            /** Sample Id */
+            sample_id: string;
+            /** Eval Version */
+            eval_version: string;
+            /** Dataset Id */
+            dataset_id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Run Id */
+            run_id: string;
+            /** Agent Profile Id */
+            agent_profile_id: string;
+            /** Agent Profile Version */
+            agent_profile_version: number;
+            /** Risk Tier */
+            risk_tier: string;
+            /** Sampling Rate Pct */
+            sampling_rate_pct: number;
+            /** Sampling Reason */
+            sampling_reason: string;
+            /** Redacted Task Digest */
+            redacted_task_digest: string;
+            /** Redacted Outcome Summary */
+            redacted_outcome_summary: string;
+            /** Deterministic Oracle Passed */
+            deterministic_oracle_passed?: boolean | null;
+            /** Deterministic Signals */
+            deterministic_signals?: {
+                [key: string]: unknown;
+            };
+            /** Advisory Grader Ref */
+            advisory_grader_ref?: string | null;
+            /** Advisory Groundedness Pct */
+            advisory_groundedness_pct?: number | null;
+            /** Advisory Relevance Pct */
+            advisory_relevance_pct?: number | null;
+            /** Advisory Hallucination Flag */
+            advisory_hallucination_flag?: boolean | null;
+            /** Advisory Rationale */
+            advisory_rationale?: string | null;
+            /** Advisory Disagreement */
+            advisory_disagreement: boolean;
+            /** Grader Kind */
+            grader_kind?: string | null;
+            /** Rule Consistency Passed */
+            rule_consistency_passed?: boolean | null;
+            /** Claim State Mismatch */
+            claim_state_mismatch?: boolean | null;
+            /** Measurement Status */
+            measurement_status?: string | null;
+            /** Human Review Rubric Version */
+            human_review_rubric_version?: string | null;
+            /** Grader Status */
+            grader_status: string;
+            /** Human Review Required */
+            human_review_required: boolean;
+            /** Human Review Status */
+            human_review_status: string;
+            /** Human Reviewer Id */
+            human_reviewer_id?: string | null;
+            /** Human Review Notes */
+            human_review_notes?: string | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /** Retention Expires At */
+            retention_expires_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * OnlineEvalSampleListResponse
+         * @description Paginated list of online sampled evaluations and review queue items.
+         */
+        OnlineEvalSampleListResponse: {
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Samples */
+            samples: components["schemas"]["OnlineEvalSampleItem"][];
+        };
+        /**
+         * OnlineSamplingTriggerResponse
+         * @description Outcome of invoking risk-tier online sampling for a run.
+         */
+        OnlineSamplingTriggerResponse: {
+            /** Sampled */
+            sampled: boolean;
+            /** Run Id */
+            run_id: string;
+            /** Risk Tier */
+            risk_tier: string;
+            /** Sampling Rate Pct */
+            sampling_rate_pct: number;
+            /** Deterministic Bucket */
+            deterministic_bucket: number;
+            /** Reason */
+            reason: string;
+            sample?: components["schemas"]["OnlineEvalSampleItem"] | null;
+        };
+        /**
          * OperationalScorecardResponse
          * @description Per-profile operational scorecard keeping runtime metrics separate from evaluation runs.
          */
@@ -846,6 +2717,53 @@ export interface components {
             }[];
             /** Measurement Disclosures */
             measurement_disclosures: string[];
+        };
+        /**
+         * OptimizationRecommendationItem
+         * @description Evidence-linked cost optimization suggestion requiring human review.
+         */
+        OptimizationRecommendationItem: {
+            /** Rec Id */
+            rec_id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Agent Profile Id */
+            agent_profile_id: string;
+            /** Category */
+            category: string;
+            /** Title */
+            title: string;
+            /** Evidence Refs */
+            evidence_refs: string[];
+            /** Sample Count */
+            sample_count: number;
+            /** Observed Metrics */
+            observed_metrics: {
+                [key: string]: unknown;
+            };
+            /** Expected Effect */
+            expected_effect: string;
+            /** Confidence Note */
+            confidence_note: string;
+            /** Uncertainty Note */
+            uncertainty_note: string;
+            /** Requires Human Approval */
+            requires_human_approval: boolean;
+            /** Auto Applied */
+            auto_applied: boolean;
+            /** Status */
+            status: string;
+            /** Reviewed By */
+            reviewed_by?: string | null;
+            /** Review Reason */
+            review_reason?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Reviewed At */
+            reviewed_at?: string | null;
         };
         /**
          * PendingRecoveryActionItem
@@ -883,6 +2801,62 @@ export interface components {
         PendingRecoveryActionsResponse: {
             /** Actions */
             actions: components["schemas"]["PendingRecoveryActionItem"][];
+        };
+        /**
+         * PricingCatalogItem
+         * @description Versioned pricing catalog rule with source and provenance.
+         */
+        PricingCatalogItem: {
+            /** Price Id */
+            price_id: string;
+            /** Price Version */
+            price_version: string;
+            /** Provider */
+            provider: string;
+            /** Model Ref */
+            model_ref: string;
+            /** Currency */
+            currency: string;
+            /** Unit */
+            unit: string;
+            /** Input Rate Per 1M Usd */
+            input_rate_per_1m_usd: number;
+            /** Output Rate Per 1M Usd */
+            output_rate_per_1m_usd: number;
+            /**
+             * Effective From
+             * Format: date-time
+             */
+            effective_from: string;
+            /** Effective To */
+            effective_to?: string | null;
+            /** Source */
+            source: string;
+            /** Provenance */
+            provenance: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * PricingCatalogResponse
+         * @description Paginated versioned pricing catalog entries.
+         */
+        PricingCatalogResponse: {
+            /** Items */
+            items: components["schemas"]["PricingCatalogItem"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /**
          * ProfileLifecycleEventItem
@@ -1004,6 +2978,28 @@ export interface components {
             dependencies: components["schemas"]["ReadinessDependencies"];
         };
         /**
+         * ReassessInventoryRequest
+         * @description Operator request triggering deterministic risk re-evaluation.
+         */
+        ReassessInventoryRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * RecommendationListResponse
+         * @description Paginated optimization recommendations.
+         */
+        RecommendationListResponse: {
+            /** Items */
+            items: components["schemas"]["OptimizationRecommendationItem"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /**
          * ReconcileActionResponse
          * @description Result of read-only downstream reconciliation check.
          */
@@ -1020,6 +3016,55 @@ export interface components {
             reconciliation_outcome: string;
             /** Executions */
             executions: components["schemas"]["ToolExecutionSummaryItem"][];
+        };
+        /**
+         * RegionalOutageResponse
+         * @description Result showing route decision, risk-tier fallback adherence, and incident correlation.
+         */
+        RegionalOutageResponse: {
+            /** Synthetic Simulation */
+            synthetic_simulation: boolean;
+            /** Outage Active */
+            outage_active: boolean;
+            /** Region Primary State */
+            region_primary_state: string;
+            /** Risk Tier */
+            risk_tier: string;
+            /** Fallback Allowed */
+            fallback_allowed: boolean;
+            /** Selected Model Ref */
+            selected_model_ref?: string | null;
+            /** Selected Route */
+            selected_route: string;
+            /** Degrade Mode */
+            degrade_mode: string;
+            /** Requires Human Takeover */
+            requires_human_takeover: boolean;
+            /** Reason */
+            reason: string;
+            incident?: components["schemas"]["IncidentSummaryItem"] | null;
+        };
+        /**
+         * ResolveIncidentRequest
+         * @description Operator closure request requiring verification evidence and closure reason.
+         */
+        ResolveIncidentRequest: {
+            /** Resolution Summary */
+            resolution_summary: string;
+            /** Closure Reason */
+            closure_reason: string;
+            /** Evidence Refs */
+            evidence_refs?: string[];
+        };
+        /**
+         * ReviewOnlineSampleRequest
+         * @description Operator/approver human review resolution for an escalated or flagged sample.
+         */
+        ReviewOnlineSampleRequest: {
+            /** Decision */
+            decision: string;
+            /** Notes */
+            notes?: string | null;
         };
         /**
          * RevokeProfileRequest
@@ -1046,6 +3091,69 @@ export interface components {
             inconclusive_action_ids: string[];
             /** Event Id */
             event_id: string;
+        };
+        /**
+         * RiskControlsResponse
+         * @description Concrete controls linked to an asset's risk tier; never grants permissions.
+         */
+        RiskControlsResponse: {
+            /** Assessment Cadence */
+            assessment_cadence: string;
+            /** Online Sampling Pct */
+            online_sampling_pct: number;
+            /** Deployment Gate */
+            deployment_gate: string;
+            /** Human Review Rule */
+            human_review_rule: string;
+            /** Containment Authority */
+            containment_authority: string;
+            /** Fallback Policy */
+            fallback_policy: string;
+            /**
+             * Grants Runtime Permission
+             * @default false
+             */
+            grants_runtime_permission: boolean;
+        };
+        /**
+         * RiskTier
+         * @description Explainable three-tier governance classification controlling review, sampling, and containment.
+         * @enum {string}
+         */
+        RiskTier: "LOW" | "MEDIUM" | "HIGH_CRITICAL";
+        /**
+         * RiskTierAssessmentResponse
+         * @description Explainable deterministic 3-tier risk classification summary.
+         */
+        RiskTierAssessmentResponse: {
+            /** Tier */
+            tier: string;
+            /** Rule Version */
+            rule_version: string;
+            /** Score */
+            score: number;
+            /** Rationale */
+            rationale: string[];
+            /** Missing Evidence Flags */
+            missing_evidence_flags: string[];
+            /** Requires Manual Review */
+            requires_manual_review: boolean;
+            controls: components["schemas"]["RiskControlsResponse"];
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+        };
+        /**
+         * RollbackProfileRequest
+         * @description Operator request rolling back active profile pointer to a prior SUPERSEDED version.
+         */
+        RollbackProfileRequest: {
+            /** Target Version */
+            target_version: number;
+            /** Reason */
+            reason: string;
         };
         /**
          * RunDetailResponse
@@ -1107,6 +3215,43 @@ export interface components {
             events: components["schemas"]["AuditEventItem"][];
         };
         /**
+         * RunFeedbackItem
+         * @description Persisted, redacted qualitative run feedback entry.
+         */
+        RunFeedbackItem: {
+            /** Feedback Id */
+            feedback_id: string;
+            /** Run Id */
+            run_id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Principal Id */
+            principal_id: string;
+            /** Rating */
+            rating: string;
+            /** Category */
+            category: string;
+            /** Comment */
+            comment?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * RunFeedbackListResponse
+         * @description List of feedback entries associated with a run.
+         */
+        RunFeedbackListResponse: {
+            /** Run Id */
+            run_id: string;
+            /** Total */
+            total: number;
+            /** Feedback */
+            feedback: components["schemas"]["RunFeedbackItem"][];
+        };
+        /**
          * RunListResponse
          * @description Paginated list of runs strictly scoped to caller identity and tenant.
          */
@@ -1119,6 +3264,41 @@ export interface components {
             offset: number;
             /** Runs */
             runs: components["schemas"]["RunSummaryItem"][];
+        };
+        /**
+         * RunOfflineEvaluationRequest
+         * @description Operator/approver request running reproducible offline regression + red-team checks.
+         */
+        RunOfflineEvaluationRequest: {
+            /**
+             * Include Red Team
+             * @default true
+             */
+            include_red_team: boolean;
+            /**
+             * Include S25
+             * @default true
+             */
+            include_s25: boolean;
+            /**
+             * Stochastic K
+             * @default 3
+             */
+            stochastic_k: number;
+            /**
+             * Stochastic Samples
+             * @default 2
+             */
+            stochastic_samples: number;
+            /**
+             * Include Baseline Comparison
+             * @default true
+             */
+            include_baseline_comparison: boolean;
+            /** Agent Profile Id */
+            agent_profile_id?: string | null;
+            /** Risk Tier */
+            risk_tier?: string | null;
         };
         /**
          * RunState
@@ -1244,6 +3424,340 @@ export interface components {
             small_sample_disclosure?: string | null;
         };
         /**
+         * SampleOnlineEvalRequest
+         * @description Request evaluating an opted-in run via deterministic risk-tier sampling + advisory grader.
+         */
+        SampleOnlineEvalRequest: {
+            /** Run Id */
+            run_id: string;
+            /**
+             * Opt In Eligible
+             * @default true
+             */
+            opt_in_eligible: boolean;
+            /**
+             * Force Sample
+             * @default false
+             */
+            force_sample: boolean;
+        };
+        /** SemanticAdjudicationItem */
+        SemanticAdjudicationItem: {
+            /** Adjudication Id */
+            adjudication_id: string;
+            /** Sample Id */
+            sample_id?: string | null;
+            /** Adjudicator Id */
+            adjudicator_id: string;
+            /** Reviewer Count */
+            reviewer_count: number;
+            /** Final Groundedness Pct */
+            final_groundedness_pct: number;
+            /** Final Relevance Pct */
+            final_relevance_pct: number;
+            /** Final Hallucination Flag */
+            final_hallucination_flag: boolean;
+            /** Hallucination Cohens Kappa */
+            hallucination_cohens_kappa?: number | null;
+            /** Groundedness Exact Agreement */
+            groundedness_exact_agreement?: number | null;
+            /** Redacted Notes */
+            redacted_notes?: string | null;
+            /** Adjudicated At */
+            adjudicated_at: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Supersedes Adjudication Id */
+            supersedes_adjudication_id?: string | null;
+        };
+        /** SemanticAnnotationItem */
+        SemanticAnnotationItem: {
+            /** Annotation Id */
+            annotation_id: string;
+            /** Sample Id */
+            sample_id: string;
+            /** Rubric Version */
+            rubric_version: string;
+            /** Reviewer Id */
+            reviewer_id: string;
+            /** Groundedness Score */
+            groundedness_score?: number | null;
+            /** Relevance Score */
+            relevance_score?: number | null;
+            /** Hallucination Flag */
+            hallucination_flag?: boolean | null;
+            /** Redacted Notes */
+            redacted_notes?: string | null;
+            /**
+             * Blinded
+             * @default false
+             */
+            blinded: boolean;
+            /** Created At */
+            created_at: string;
+        };
+        /** SemanticAnnotationListResponse */
+        SemanticAnnotationListResponse: {
+            /** Sample Id */
+            sample_id: string;
+            /**
+             * Sample Provenance
+             * @default RUNTIME
+             */
+            sample_provenance: string;
+            /** Rubric Version */
+            rubric_version: string;
+            /** Reviewer Count */
+            reviewer_count: number;
+            /** Ready For Adjudication */
+            ready_for_adjudication: boolean;
+            /** Unblinded */
+            unblinded: boolean;
+            /** Annotations */
+            annotations: components["schemas"]["SemanticAnnotationItem"][];
+            adjudication?: components["schemas"]["SemanticAdjudicationItem"] | null;
+            /** Adjudication History */
+            adjudication_history?: components["schemas"]["SemanticAdjudicationItem"][];
+        };
+        /**
+         * SimulateRegionalOutageRequest
+         * @description Operator synthetic failure injection validating regional failover / safe stop.
+         */
+        SimulateRegionalOutageRequest: {
+            /** Outage Active */
+            outage_active: boolean;
+            /**
+             * Primary Model Ref
+             * @default gemini-2.5-pro
+             */
+            primary_model_ref: string;
+            /**
+             * Risk Tier
+             * @default HIGH_CRITICAL
+             */
+            risk_tier: string;
+            /**
+             * Approved Downgrade
+             * @default false
+             */
+            approved_downgrade: boolean;
+            /**
+             * Reason
+             * @default Synthetic regional outage verification.
+             */
+            reason: string;
+        };
+        /**
+         * SubmitRunFeedbackRequest
+         * @description Authorized request recording structured feedback for a run.
+         */
+        SubmitRunFeedbackRequest: {
+            /** Rating */
+            rating: string;
+            /**
+             * Category
+             * @default outcome_quality
+             */
+            category: string;
+            /** Comment */
+            comment?: string | null;
+        };
+        /** SubmitSemanticAnnotationRequest */
+        SubmitSemanticAnnotationRequest: {
+            /** Groundedness Score */
+            groundedness_score: number;
+            /** Relevance Score */
+            relevance_score: number;
+            /** Hallucination Flag */
+            hallucination_flag: boolean;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Rubric Version
+             * @default gar-semantic-rubric-v1
+             */
+            rubric_version: string;
+        };
+        /**
+         * TelemetryHealthItem
+         * @description Bounded exporter and telemetry pipeline degradation metrics.
+         */
+        TelemetryHealthItem: {
+            /** Status */
+            status: string;
+            /** Queue Capacity */
+            queue_capacity: number;
+            /** Buffered Count */
+            buffered_count: number;
+            /** Exported Count */
+            exported_count: number;
+            /** Dropped Count */
+            dropped_count: number;
+            /** Failure Count */
+            failure_count: number;
+            /** Last Error Code */
+            last_error_code?: string | null;
+            /** Last Failure At */
+            last_failure_at?: string | null;
+        };
+        /**
+         * TelemetryRecordItem
+         * @description Allowlisted, redacted Phase 02 telemetry record linked across runtime/inventory/eval.
+         */
+        TelemetryRecordItem: {
+            /** Record Id */
+            record_id: string;
+            /** Schema Version */
+            schema_version: string;
+            /** Trace Id */
+            trace_id: string;
+            /** Span Id */
+            span_id: string;
+            /** Correlation Id */
+            correlation_id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Category */
+            category: string;
+            /** Event Type */
+            event_type: string;
+            /** Actor Type */
+            actor_type: string;
+            /** Actor Id */
+            actor_id: string;
+            /** Outcome Category */
+            outcome_category: string;
+            /**
+             * Event Time
+             * Format: date-time
+             */
+            event_time: string;
+            /**
+             * Ingested At
+             * Format: date-time
+             */
+            ingested_at: string;
+            /** Asset Id */
+            asset_id?: string | null;
+            /** Agent Profile Id */
+            agent_profile_id?: string | null;
+            /** Agent Profile Version */
+            agent_profile_version?: number | null;
+            /** Risk Tier */
+            risk_tier?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /** Model Ref */
+            model_ref?: string | null;
+            /** Policy Version */
+            policy_version?: string | null;
+            /** Build Version */
+            build_version?: string | null;
+            /** Eval Run Id */
+            eval_run_id?: string | null;
+            /** Eval Version */
+            eval_version?: string | null;
+            /** Incident Id */
+            incident_id?: string | null;
+            /** Run Id */
+            run_id?: string | null;
+            /** Action Id */
+            action_id?: string | null;
+            /** Approval Id */
+            approval_id?: string | null;
+            /** Tool Name */
+            tool_name?: string | null;
+            /** Dependency Name */
+            dependency_name?: string | null;
+            /** Reason Code */
+            reason_code?: string | null;
+            /** Error Code */
+            error_code?: string | null;
+            /** Latency Ms */
+            latency_ms?: number | null;
+            /** Input Tokens */
+            input_tokens?: number | null;
+            /** Output Tokens */
+            output_tokens?: number | null;
+            /** Attributes */
+            attributes?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * TelemetryRecordsResponse
+         * @description Paginated response for role-scoped telemetry record queries.
+         */
+        TelemetryRecordsResponse: {
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Records */
+            records: components["schemas"]["TelemetryRecordItem"][];
+        };
+        /**
+         * TelemetrySummaryResponse
+         * @description Time-windowed operational summary with explicit denominators and null missing metrics.
+         */
+        TelemetrySummaryResponse: {
+            /** Source */
+            source: string;
+            /**
+             * Window Start
+             * Format: date-time
+             */
+            window_start: string;
+            /**
+             * Window End
+             * Format: date-time
+             */
+            window_end: string;
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+            /** Total Events */
+            total_events: number;
+            /** Distinct Runs */
+            distinct_runs: number;
+            /** Outcome Counts */
+            outcome_counts: {
+                [key: string]: number;
+            };
+            /** Category Counts */
+            category_counts: {
+                [key: string]: number;
+            };
+            /** Risk Tier Counts */
+            risk_tier_counts: {
+                [key: string]: number;
+            };
+            /** Latency Sample Count */
+            latency_sample_count: number;
+            /** Median Latency Ms */
+            median_latency_ms?: number | null;
+            /** P95 Latency Ms */
+            p95_latency_ms?: number | null;
+            /** Token Sample Count */
+            token_sample_count: number;
+            /** Input Tokens Total */
+            input_tokens_total?: number | null;
+            /** Output Tokens Total */
+            output_tokens_total?: number | null;
+            /** Small Sample Disclosure */
+            small_sample_disclosure?: string | null;
+            /** Missing Data Disclosures */
+            missing_data_disclosures: string[];
+            exporter_health: components["schemas"]["TelemetryHealthItem"];
+        };
+        /**
          * ToolExecutionSummaryItem
          * @description Redacted execution attempt metadata for recovery inspection.
          */
@@ -1267,6 +3781,105 @@ export interface components {
             outcome_ref?: string | null;
             /** Error Code */
             error_code?: string | null;
+        };
+        /**
+         * TransitionInventoryLifecycleRequest
+         * @description Operator request transitioning an inventory asset lifecycle state.
+         */
+        TransitionInventoryLifecycleRequest: {
+            /** Target State */
+            target_state: string;
+            /** Reason */
+            reason: string;
+            /** Runtime Profile Id */
+            runtime_profile_id?: string | null;
+        };
+        /**
+         * TriageIncidentRequest
+         * @description Operator triage request assigning ownership, severity, and notes.
+         */
+        TriageIncidentRequest: {
+            /** Owner Id */
+            owner_id?: string | null;
+            /** Severity */
+            severity?: string | null;
+            /**
+             * Reason
+             * @default Operator acknowledged and triaged incident.
+             */
+            reason: string;
+        };
+        /**
+         * UsageListResponse
+         * @description Paginated usage ledger records.
+         */
+        UsageListResponse: {
+            /** Items */
+            items: components["schemas"]["UsageRecordItem"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /**
+         * UsageRecordItem
+         * @description Normalized usage & pinned cost ledger item.
+         */
+        UsageRecordItem: {
+            /** Usage Id */
+            usage_id: string;
+            /** Tenant Id */
+            tenant_id: string;
+            /** Run Id */
+            run_id: string;
+            /** Agent Profile Id */
+            agent_profile_id: string;
+            /** Agent Profile Version */
+            agent_profile_version: number;
+            /** Turn Number */
+            turn_number?: number | null;
+            /** Provider */
+            provider: string;
+            /** Model Ref */
+            model_ref: string;
+            /** Measurement Source */
+            measurement_source: string;
+            /** Input Tokens */
+            input_tokens?: number | null;
+            /** Output Tokens */
+            output_tokens?: number | null;
+            /** Total Tokens */
+            total_tokens?: number | null;
+            /** Request Count */
+            request_count: number;
+            /** Latency Ms */
+            latency_ms?: number | null;
+            /** Price Version */
+            price_version?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Provider Reported Cost Usd */
+            provider_reported_cost_usd?: number | null;
+            /** Estimated Cost Usd */
+            estimated_cost_usd?: number | null;
+            /** Cost Status */
+            cost_status: string;
+            /** Cost Reason */
+            cost_reason: string;
+            /** Outcome Category */
+            outcome_category: string;
+            /**
+             * Event Time
+             * Format: date-time
+             */
+            event_time: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1377,6 +3990,201 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentProfileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_inventory_agents_v1_inventory_agents_get: {
+        parameters: {
+            query?: {
+                lifecycle_state?: components["schemas"]["InventoryLifecycleState"] | null;
+                risk_tier?: components["schemas"]["RiskTier"] | null;
+                domain?: string | null;
+                provider?: string | null;
+                framework?: string | null;
+                environment?: string | null;
+                business_criticality?: components["schemas"]["BusinessCriticality"] | null;
+                requires_manual_review?: boolean | null;
+                search?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryAssetsListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_inventory_summary_v1_inventory_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventorySummaryResponse"];
+                };
+            };
+        };
+    };
+    get_inventory_agent_detail_v1_inventory_agents__asset_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryAssetDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_synthetic_inventory_v1_inventory_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryImportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reassess_inventory_agent_v1_inventory_agents__asset_id__assess_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReassessInventoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryAssetSummaryItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transition_inventory_agent_lifecycle_v1_inventory_agents__asset_id__lifecycle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionInventoryLifecycleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryAssetSummaryItem"];
                 };
             };
             /** @description Validation Error */
@@ -1549,6 +4357,1237 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CancelRunResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_telemetry_records_v1_telemetry_records_get: {
+        parameters: {
+            query?: {
+                run_id?: string | null;
+                action_id?: string | null;
+                correlation_id?: string | null;
+                category?: string | null;
+                outcome_category?: string | null;
+                agent_profile_id?: string | null;
+                created_after?: string | null;
+                created_before?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelemetryRecordsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_telemetry_summary_v1_telemetry_summary_get: {
+        parameters: {
+            query?: {
+                agent_profile_id?: string | null;
+                created_after?: string | null;
+                created_before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelemetrySummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_run_feedback_v1_runs__run_id__feedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunFeedbackListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_run_feedback_v1_runs__run_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitRunFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunFeedbackItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evaluation_catalog_v1_evaluation_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    list_offline_evaluation_runs_v1_evaluation_runs_get: {
+        parameters: {
+            query?: {
+                agent_profile_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineEvaluationRunsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_offline_evaluation_v1_evaluation_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunOfflineEvaluationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineEvaluationRunItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_online_evaluation_samples_v1_evaluation_online_samples_get: {
+        parameters: {
+            query?: {
+                agent_profile_id?: string | null;
+                risk_tier?: string | null;
+                human_review_status?: string | null;
+                human_review_required?: boolean | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnlineEvalSampleListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trigger_online_sampling_v1_evaluation_online_samples_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SampleOnlineEvalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnlineSamplingTriggerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_online_sample_v1_evaluation_samples__sample_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sample_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewOnlineSampleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnlineEvalSampleItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_semantic_annotations_v1_evaluation_samples__sample_id__semantic_annotations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sample_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SemanticAnnotationListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_semantic_annotation_v1_evaluation_samples__sample_id__semantic_annotations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sample_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitSemanticAnnotationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SemanticAnnotationItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adjudicate_semantic_annotations_v1_evaluation_samples__sample_id__semantic_adjudicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sample_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjudicateSemanticSampleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SemanticAdjudicationItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_agent_assessment_report_v1_reports_agents__profile_id__assessment_get: {
+        parameters: {
+            query?: {
+                report_id?: string | null;
+            };
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentReportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_agent_assessment_report_v1_reports_agents__profile_id__assessment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateAssessmentReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentReportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_incidents_v1_incidents_get: {
+        parameters: {
+            query?: {
+                state?: string | null;
+                severity?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_or_dedup_incident_v1_incidents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateIncidentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateIncidentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_detection_sweep_v1_incidents_detect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DetectionSweepRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetectionSweepResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_incident_detail_v1_incidents__incident_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    triage_incident_v1_incidents__incident_id__triage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageIncidentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentSummaryItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contain_incident_v1_incidents__incident_id__contain_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContainIncidentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainIncidentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_incident_v1_incidents__incident_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveIncidentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentSummaryItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_dependency_breakers_v1_resilience_breakers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakersResponse"];
+                };
+            };
+        };
+    };
+    control_dependency_breaker_v1_resilience_breakers__dependency_name__control_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dependency_name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ControlBreakerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DependencyBreakerItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_regional_outage_v1_resilience_regional_outage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateRegionalOutageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegionalOutageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pricing_catalog_v1_cost_pricing_get: {
+        parameters: {
+            query?: {
+                provider?: string | null;
+                model_ref?: string | null;
+                active_only?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingCatalogResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_pricing_catalog_entry_v1_cost_pricing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePricingCatalogRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingCatalogItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_usage_records_v1_cost_usage_get: {
+        parameters: {
+            query?: {
+                agent_profile_id?: string | null;
+                run_id?: string | null;
+                measurement_source?: string | null;
+                cost_status?: string | null;
+                created_after?: string | null;
+                created_before?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cost_summary_v1_cost_summary_get: {
+        parameters: {
+            query?: {
+                agent_profile_id?: string | null;
+                created_after?: string | null;
+                created_before?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configure_budget_pool_v1_cost_budgets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigureBudgetPoolRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPoolResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_budget_pool_v1_cost_budgets__pool_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pool_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPoolResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cost_anomalies_v1_cost_anomalies_get: {
+        parameters: {
+            query?: {
+                agent_profile_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostAnomalyListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detect_cost_anomalies_v1_cost_anomalies_detect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DetectCostAnomaliesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostAnomalyListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_recommendations_v1_cost_recommendations_get: {
+        parameters: {
+            query?: {
+                agent_profile_id?: string | null;
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_recommendations_v1_cost_recommendations_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateRecommendationsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_recommendation_v1_cost_recommendations__rec_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rec_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideRecommendationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptimizationRecommendationItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_capacity_scale_benchmark_v1_capacity_benchmark_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapacityBenchmarkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapacityBenchmarkResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1882,6 +5921,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevokeProfileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rollback_profile_version_v1_admin_agents__agent_profile_id__rollback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RollbackProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivateProfileResponse"];
                 };
             };
             /** @description Validation Error */

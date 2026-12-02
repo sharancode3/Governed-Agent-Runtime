@@ -55,41 +55,33 @@ async function waitForHttp(url, expectedStatus = 200, timeoutMs = 20000, validat
 
 function resolveDisposableDatabaseUrl() {
   const configured = (process.env.GAR_TEST_DATABASE_URL ?? "").trim();
-  if (configured) {
-    return { dsn: configured, wslKeepalive: null };
+  if (!configured) {
+    throw new Error(
+      "GAR_TEST_DATABASE_URL is required and must point to an isolated *_test database (e.g. gar_e2e_test). Refusing to fall back to the 'gar' dev/demo database.",
+    );
   }
-
-  // Start the dedicated disposable `gar-pg-dev` container via WSL if on Windows without external DSN.
-  const keepalive = spawn(
-    "wsl",
-    [
-      "-d",
-      "Ubuntu",
-      "-e",
-      "bash",
-      "-lc",
-      "docker start gar-pg-dev >/dev/null && until docker exec gar-pg-dev pg_isready -U gar -d gar >/dev/null 2>&1; do sleep 0.2; done; tail -f /dev/null",
-    ],
-    { stdio: "ignore" },
-  );
-
-  // Wait up to 20s for password resolution inside the disposable container without printing it.
-  const pwScript =
-    "docker start gar-pg-dev >/dev/null && until docker exec gar-pg-dev pg_isready -U gar -d gar >/dev/null 2>&1; do sleep 0.2; done && docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' gar-pg-dev | sed -n 's/^POSTGRES_PASSWORD=//p'";
-  const rawPw = execFileSync("wsl", ["-d", "Ubuntu", "-e", "bash", "-lc", pwScript], {
-    encoding: "utf8",
-    timeout: 25_000,
-  }).trim();
-
-  if (!rawPw) {
-    keepalive.kill();
-    throw new Error("Could not resolve disposable gar-pg-dev password; set GAR_TEST_DATABASE_URL explicitly.");
+  let parsed;
+  try {
+    parsed = new URL(configured);
+  } catch {
+    throw new Error("GAR_TEST_DATABASE_URL is malformed; expected postgresql+psycopg://.../<db_name>.");
   }
-
-  return {
-    dsn: `postgresql+psycopg://gar:${rawPw}@127.0.0.1:5432/gar`,
-    wslKeepalive: keepalive,
-  };
+  const host = parsed.hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  const dbName = parsed.pathname.replace(/^\/+/, "").split("?")[0].trim().toLowerCase();
+  if (!host || !dbName) {
+    throw new Error("GAR_TEST_DATABASE_URL must include a hostname and database name.");
+  }
+  if (!["127.0.0.1", "localhost", "::1"].includes(host)) {
+    throw new Error(
+      `Refusing to run E2E against non-local host '${host}'. Only local loopback (127.0.0.1, localhost, ::1) is permitted.`,
+    );
+  }
+  if (["gar", "postgres", "template0", "template1"].includes(dbName) || !dbName.endsWith("_test")) {
+    throw new Error(
+      `Refusing to run E2E against non-test database '${dbName}'. Use an isolated *_test database such as gar_e2e_test.`,
+    );
+  }
+  return { dsn: configured, wslKeepalive: null };
 }
 
 function terminateChild(proc) {
@@ -177,7 +169,7 @@ async function main() {
     // 4. Start Vite dev server proxying /v1 and /health to the ephemeral FastAPI port.
     viteProc = spawn(
       process.execPath,
-      [viteCli, "--host", "127.0.0.1", "--port", String(webPort), "--strictPort"],
+      [viteCli, "--host", "127.0.0.1", "--port", String(webPort), "--strictPort", "--bypass-lock"],
       {
         cwd: webDir,
         env: {

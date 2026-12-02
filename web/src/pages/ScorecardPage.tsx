@@ -15,6 +15,7 @@ import {
   type DataColumn,
 } from "../components";
 import { useDemoIdentity } from "../state/useDemoIdentity";
+import { formatProfileLabel } from "../utils/formatters";
 import { formatSafeValue, formatTimestamp } from "../utils/runState";
 
 function formatNullableMetric(
@@ -76,9 +77,12 @@ export function ScorecardPage() {
       header: "Profile & sample window",
       render: (row) => (
         <div className="gar-stack">
-          <strong className="gar-mono">
-            {row.agent_profile_id}@v{row.agent_profile_version}
+          <strong>
+            {formatProfileLabel(row.agent_profile_id, row.agent_profile_version)}
           </strong>
+          <span className="gar-mono gar-field-help">
+            {row.agent_profile_id}@v{row.agent_profile_version}
+          </span>
           {row.small_sample_disclosure ? (
             <span className="gar-field-help">{row.small_sample_disclosure}</span>
           ) : (
@@ -311,7 +315,7 @@ export function ScorecardPage() {
       {status === "ready" && scorecard ? (
         <>
           <Panel
-            title={`Runtime telemetry by profile (tenant: ${scorecard.tenant_id})`}
+            title="Runtime telemetry by profile"
             subtitle="Derived strictly from durable PostgreSQL runs, actions, and events."
           >
             <DataTable

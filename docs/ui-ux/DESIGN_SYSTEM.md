@@ -1,9 +1,9 @@
 # PS1 Design System
 
-**Status:** User-selected and adopted  
-**Version:** 0.2  
+**Status:** User-selected and adopted (updated for adaptive surfaces, dark/light/system themes, and user preferences)  
+**Version:** 0.3  
 **Reference:** User-provided `LearnNova/docs/12-ui-ux-design-system.md`  
-**Applies to:** Future PS1 workspace UI
+**Applies to:** PS1 workspace UI (`web/`)
 
 ## 1. Visual intent
 
@@ -47,6 +47,15 @@ Define these once in the shared CSS foundation. Feature modules must not introdu
 | `--dp-motion-interaction` | `160ms` |
 | `--dp-motion-easing` | `ease-out` |
 
+### 3.1 Derived elevation, dark theme & device-adaptive fluid tokens
+
+To preserve crisp surface separation and high contrast across light/dark themes and screen sizes while honoring the baseline tokens above:
+
+- **Surface elevation (light mode):** `--dp-color-canvas` (`#f4f6fa`) creates a subtle architectural canvas behind `--dp-color-panel` (`#ffffff`) panels, paired with layered elevation `--dp-shadow-card` and `--dp-shadow-toolbar`.
+- **Dark theme (`[data-theme="dark"]`):** Deep neutral slate canvas (`--dp-color-canvas: #0b0e14`, `--dp-color-ground: #0e1118`, `--dp-color-panel: #151a24`, `--dp-color-ground-muted: #1c2230`, `--dp-color-rule: #283042`), accessible high-contrast ink (`--dp-color-ink: #f2f5fa`, `--dp-color-ink-secondary: #b6c0d2`), text-link accent `--dp-color-accent: #6894ff`, and solid primary button background `--dp-color-btn-primary-bg: #1e56e8` with `#ffffff` ink (ensuring >= 4.5:1 WCAG AA contrast across text, buttons, inputs, and status badges).
+- **Device-adaptive fluid rhythm:** `--dp-gutter-fluid: clamp(16px, 3vw, 40px)`, `--dp-gap-fluid: clamp(14px, 2.2vw, 24px)`, and `--dp-panel-pad-fluid: clamp(14px, 2vw, 22px)` automatically stabilize spacing and gutter proportions across ultrawide, desktop, laptop, tablet, and compact phone viewports, alongside `env(safe-area-inset-*)` edge padding.
+- **Density modes (`[data-density="comfortable" | "compact"]`):** Compact mode tightens panel padding, vertical gap, and table cell padding for high-volume triage while preserving `>= 44px` minimum interactive touch targets.
+
 ## 4. Typography and content width
 
 - **Host Grotesk:** headings, display copy, and large figures.
@@ -79,8 +88,10 @@ Feature routes consume components from the shared foundation; they do not create
 | `RunTimeline` | Ordered server events with timestamps and clear actor/action/outcome labels. |
 | `ApprovalReview` | Exact target and material arguments; model summary is clearly secondary. |
 | `DataTable` | Responsive behavior, readable state labels, keyboard-accessible row actions. |
-| `NavigationSidebar` / `NavigationDrawer` | Persistent desktop workspace navigation; accessible mobile drawer. |
+| `NavigationSidebar` / `NavigationDrawer` | Persistent desktop workspace navigation with brand emblem and active rail indicator; accessible mobile drawer. |
 | `Disclosure` | Use native `<details>` for simple explanatory content. |
+| `MetricSummaryStrip` | Compact tabular-numeral summary tiles (`auto-fit`) showing only real counts returned by the active backend response; never fabricated aggregates. |
+| `ThemeToggle` & `Settings` | Single-click toolbar theme cycler (`System` / `Light` / `Dark`) synced with `/settings`; client-local `localStorage` preferences only. |
 
 Use a consistent stroke icon set (Lucide in the chosen frontend foundation). Decorative icons/diagram links are hidden from assistive technology; icon-only buttons have an accessible label.
 

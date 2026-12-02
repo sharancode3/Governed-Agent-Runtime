@@ -1,3 +1,4 @@
+import { Bot, CheckCircle2, Wrench } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { AgentProfileResponse, ApiErrorDetail } from "../api/types";
@@ -5,12 +6,14 @@ import {
   Button,
   DataTable,
   EmptyState,
+  MetricSummaryStrip,
   Panel,
   StatusNotice,
   TextField,
   type DataColumn,
 } from "../components";
 import { useDemoIdentity } from "../state/useDemoIdentity";
+import { formatProfileLabel } from "../utils/formatters";
 
 export function AgentsPage() {
   const { apiClient, activePrincipal } = useDemoIdentity();
@@ -60,13 +63,12 @@ export function AgentsPage() {
       header: "Profile",
       render: (row) => (
         <div className="gar-stack">
-          <Link
-            to={`/agents/${encodeURIComponent(row.agent_profile_id)}`}
-            className="gar-mono"
-          >
-            {row.agent_profile_id}
+          <Link to={`/agents/${encodeURIComponent(row.agent_profile_id)}`}>
+            <strong>{formatProfileLabel(row.agent_profile_id)}</strong>
           </Link>
-          <span className="gar-field-help">Active version: v{row.profile_version}</span>
+          <span className="gar-field-help">
+            <span className="gar-mono">{row.agent_profile_id}</span> · Active version: v{row.profile_version}
+          </span>
         </div>
       ),
     },
@@ -142,6 +144,40 @@ export function AgentsPage() {
           Refresh catalog
         </Button>
       </div>
+
+      <MetricSummaryStrip
+        label="Agent catalog summary from active backend response"
+        items={[
+          {
+            id: "visible-profiles",
+            label: "Visible profiles",
+            value: status === "ready" ? agents.length : "—",
+            hint: "Returned by GET /v1/agents",
+            tone: "accent",
+            icon: <Bot size={16} />,
+          },
+          {
+            id: "enabled-profiles",
+            label: "Enabled",
+            value:
+              status === "ready" ? agents.filter((a) => a.enabled).length : "—",
+            hint: "Available for new runs",
+            tone: "ready",
+            icon: <CheckCircle2 size={16} />,
+          },
+          {
+            id: "capability-grants",
+            label: "Total capabilities",
+            value:
+              status === "ready"
+                ? agents.reduce((acc, a) => acc + a.capabilities.length, 0)
+                : "—",
+            hint: "Across visible profiles",
+            tone: "neutral",
+            icon: <Wrench size={16} />,
+          },
+        ]}
+      />
 
       <Panel
         title="Active agent profile catalog"

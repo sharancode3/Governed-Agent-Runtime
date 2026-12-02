@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import type {
   ActivateProfileResponse,
+  AgentAssessmentReportResponse,
   AgentProfileResponse,
   ApiErrorDetail,
   ProfileLifecycleEventItem,
@@ -34,6 +35,9 @@ const SUPPORTED_MODELS: readonly string[] = [
   "scripted-deterministic-v1",
   "gemini-2.5-flash",
   "gemini-2.5-pro",
+  "qwen3:4b-instruct-2507-q4_K_M",
+  "qwen2.5-coder:3b",
+  "gemma3:4b",
 ] as const;
 
 const REGISTERED_POLICIES: readonly string[] = ["demo-policy-1"] as const;
@@ -54,6 +58,18 @@ export function AgentDetailPage() {
   const { apiClient, activePrincipal } = useDemoIdentity();
   const principalKey = activePrincipal?.principalId ?? "anon";
   const isOperator = activePrincipal?.roles.includes("operator") ?? false;
+  const isPrivilegedReader =
+    isOperator || (activePrincipal?.roles.includes("approver") ?? false);
+
+  const [assessmentReport, setAssessmentReport] =
+    useState<AgentAssessmentReportResponse | null>(null);
+  const [assessmentLoading, setAssessmentLoading] = useState<boolean>(false);
+  const [assessmentError, setAssessmentError] = useState<ApiErrorDetail | null>(
+    null,
+  );
+  const [rollingBackVersion, setRollingBackVersion] = useState<number | null>(
+    null,
+  );
 
   const [catalogProfile, setCatalogProfile] = useState<AgentProfileResponse | null>(
     null,
@@ -152,8 +168,29 @@ export function AgentDetailPage() {
       });
     }
 
+    if (isPrivilegedReader) {
+      void apiClient
+        .getAgentAssessmentReport(profileId, controller.signal)
+        .then((res) => {
+          if (controller.signal.aborted) {
+            return;
+          }
+          if (res.ok) {
+            setAssessmentReport(res.data);
+            setAssessmentError(null);
+          } else {
+            setAssessmentReport(null);
+            if (res.status !== 404) {
+              setAssessmentError(res.error);
+            } else {
+              setAssessmentError(null);
+            }
+          }
+        });
+    }
+
     return () => controller.abort();
-  }, [apiClient, profileId, principalKey, isOperator, reloadNonce]);
+  }, [apiClient, profileId, principalKey, isOperator, isPrivilegedReader, reloadNonce]);
 
   const toggleCapability = (cap: string) => {
     setSelectedCaps((prev) =>
@@ -247,6 +284,47 @@ export function AgentDetailPage() {
     setRevokeConfirmed(false);
   };
 
+  const handleRollback = async (version: number) => {
+    if (!profileId || rollingBackVersion !== null) {
+      return;
+    }
+    setRollingBackVersion(version);
+    setActivateError(null);
+    setActivateSuccess(null);
+    const trimmedReason = activateReason.trim();
+    const res = await apiClient.rollbackAgentVersion(profileId, {
+      target_version: version,
+      reason:
+        trimmedReason.length >= 3
+          ? trimmedReason
+          : `Operator rolled back to validated v${version}.`,
+    });
+    setRollingBackVersion(null);
+    reloadAll();
+    if (!res.ok) {
+      setActivateError(res.error);
+      return;
+    }
+    setActivateSuccess(res.data);
+  };
+
+  const handleGenerateAssessment = async () => {
+    if (!profileId) {
+      return;
+    }
+    setAssessmentLoading(true);
+    setAssessmentError(null);
+    const res = await apiClient.generateAgentAssessmentReport(profileId, {
+      telemetry_window_hours: 24,
+    });
+    setAssessmentLoading(false);
+    if (!res.ok) {
+      setAssessmentError(res.error);
+      return;
+    }
+    setAssessmentReport(res.data);
+  };
+
   const versionColumns: readonly DataColumn<ProfileVersionDetailResponse>[] = [
     {
       key: "version",
@@ -331,6 +409,18 @@ export function AgentDetailPage() {
             {activatingVersion === row.profile_version
               ? "Evaluating & activating..."
               : `Activate v${row.profile_version}`}
+          </Button>
+        ) : row.lifecycle_state === "SUPERSEDED" && row.enabled ? (
+          <Button
+            variant="secondary"
+            disabled={rollingBackVersion !== null}
+            onClick={() => {
+              void handleRollback(row.profile_version);
+            }}
+          >
+            {rollingBackVersion === row.profile_version
+              ? "Rolling back..."
+              : `Rollback to v${row.profile_version}`}
           </Button>
         ) : (
           <span className="gar-field-help">Immutable ({row.lifecycle_state})</span>
@@ -704,6 +794,76 @@ export function AgentDetailPage() {
             </Disclosure>
           </Panel>
         </>
+      ) : null}
+
+      {isPrivilegedReader ? (
+        <Panel
+          title="Sample Agent Assessment Report"
+          subtitle="Evidence-backed risk tier, separated offline/online evaluation coverage, incidents, usage/cost availability, and measurement limits."
+          actions={
+            <Button
+              variant="secondary"
+              disabled={assessmentLoading}
+              onClick={() => void handleGenerateAssessment()}
+            >
+              {assessmentLoading
+                ? "Generating report..."
+                : "Generate fresh assessment report"}
+            </Button>
+          }
+        >
+          {assessmentError ? (
+            <StatusNotice
+              state="error"
+              title={`Assessment report error (${assessmentError.code})`}
+              message={assessmentError.message}
+            />
+          ) : null}
+          {assessmentReport ? (
+            <div className="gar-stack">
+              <dl className="gar-kv-list">
+                <div className="gar-kv-row">
+                  <dt>Report ID & generated at</dt>
+                  <dd className="gar-mono">
+                    {assessmentReport.report_id} ·{" "}
+                    {formatTimestamp(assessmentReport.created_at)}
+                  </dd>
+                </div>
+                <div className="gar-kv-row">
+                  <dt>Risk tier & rule version</dt>
+                  <dd>
+                    <strong>{assessmentReport.risk_tier}</strong> (
+                    {assessmentReport.risk_rule_version})
+                  </dd>
+                </div>
+                <div className="gar-kv-row">
+                  <dt>Catalog & profile version</dt>
+                  <dd>
+                    {assessmentReport.agent_profile_id}@v
+                    {assessmentReport.agent_profile_version} ·{" "}
+                    {assessmentReport.dataset_catalog_version}
+                  </dd>
+                </div>
+              </dl>
+              <Disclosure summary="View structured assessment JSON & Markdown report">
+                <div className="gar-stack">
+                  <pre className="gar-mono">
+                    {assessmentReport.report_markdown}
+                  </pre>
+                  <pre className="gar-mono">
+                    {JSON.stringify(assessmentReport.summary_payload, null, 2)}
+                  </pre>
+                </div>
+              </Disclosure>
+            </div>
+          ) : (
+            <StatusNotice
+              state="empty"
+              title="No persisted Assessment Report yet"
+              message="Click 'Generate fresh assessment report' to persist a snapshot combining inventory risk, offline/online evals, and telemetry/cost limits."
+            />
+          )}
+        </Panel>
       ) : null}
     </>
   );

@@ -14,6 +14,10 @@ Use this pack with the repository specifications. It is a sequence of bounded pr
 
 This prompt pack remains backend-only. Its prompts intentionally do not ask the agent to build a UI. The separate [frontend prompt pack](frontend/README.md) covers the UI phases and Playwright/browser testing after the backend contracts are stable.
 
+## Official PS1 brief follow-on
+
+The official Case 1 brief and rubric are now available for this project. They ask for a broader agent-fleet governance command center than the original two-profile synthetic runtime slice. Do not restart or rebuild the completed P0 backend or existing thin UI. Use the separate [PS1 command-center expansion prompt pack](ps1-command-center/README.md) to reconcile the current specifications, implement only the missing capabilities in dependency order, and verify them in gated phases. That pack treats the existing runtime as a foundation and the official brief as the requirements authority.
+
 ## Source of truth
 
 The current requirements and contracts live in:

@@ -39,6 +39,12 @@ _DEMO_PRINCIPALS: dict[str, PrincipalContext] = {
         tenant_id="tenant_demo",
         auth_method="synthetic_demo_fixture",
     ),
+    "ops_002": PrincipalContext(
+        principal_id="ops_002",
+        roles=frozenset({"operator"}),
+        tenant_id="tenant_demo",
+        auth_method="synthetic_demo_fixture",
+    ),
 }
 
 # Fixed opaque demo bearer tokens mapped strictly on the server side.
@@ -47,6 +53,7 @@ _DEMO_BEARER_TOKENS: dict[str, str] = {
     "gar-demo-token-emp202": "emp_202",
     "gar-demo-token-mgr901": "mgr_901",
     "gar-demo-token-ops001": "ops_001",
+    "gar-demo-token-ops002": "ops_002",
 }
 
 

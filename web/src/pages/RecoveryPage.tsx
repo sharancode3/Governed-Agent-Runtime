@@ -1,3 +1,4 @@
+import { AlertTriangle, ShieldAlert, UserCheck } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import type {
@@ -11,6 +12,7 @@ import {
   Button,
   DataTable,
   EmptyState,
+  MetricSummaryStrip,
   Panel,
   StatusNotice,
   TextField,
@@ -308,8 +310,7 @@ export function RecoveryPage() {
         <div>
           <h1>Recovery</h1>
           <p className="gar-page-intro">
-            Inspect actions with ambiguous or operator-escalated outcomes
-            (OUTCOME_UNKNOWN, EXECUTING, NEEDS_OPERATOR). Read-only reconciliation
+            Inspect actions with ambiguous, in-flight, or operator-escalated outcomes. Read-only reconciliation
             and evidence-backed resolution only—no blind retry controls exist.
           </p>
         </div>
@@ -330,7 +331,49 @@ export function RecoveryPage() {
           title="Operator role required for recovery queue and manual resolution"
           message="Switch to ops_001 or rely on backend authorization; unauthorized calls to /v1/admin/actions, /reconcile, and /resolution return FORBIDDEN."
         />
-      ) : null}
+      ) : (
+        <MetricSummaryStrip
+          label="Recovery queue summary from active backend response"
+          items={[
+            {
+              id: "queue-total",
+              label: "In recovery queue",
+              value: queueStatus === "ready" ? queue.length : "—",
+              hint: "Returned by GET /v1/admin/actions",
+              tone: queue.length > 0 ? "warn" : "ready",
+              icon: <ShieldAlert size={16} />,
+            },
+            {
+              id: "unknown-count",
+              label: "Outcome unknown",
+              value:
+                queueStatus === "ready"
+                  ? queue.filter((q) => q.action_state === "OUTCOME_UNKNOWN")
+                      .length
+                  : "—",
+              hint: "Reconcile read-only first",
+              tone: queue.some((q) => q.action_state === "OUTCOME_UNKNOWN")
+                ? "warn"
+                : "neutral",
+              icon: <AlertTriangle size={16} />,
+            },
+            {
+              id: "needs-operator",
+              label: "Needs operator",
+              value:
+                queueStatus === "ready"
+                  ? queue.filter((q) => q.action_state === "NEEDS_OPERATOR")
+                      .length
+                  : "—",
+              hint: "Requires evidence-backed resolution",
+              tone: queue.some((q) => q.action_state === "NEEDS_OPERATOR")
+                ? "error"
+                : "neutral",
+              icon: <UserCheck size={16} />,
+            },
+          ]}
+        />
+      )}
 
       <Panel
         title="Actions awaiting reconciliation or operator attention"
@@ -340,7 +383,7 @@ export function RecoveryPage() {
           <StatusNotice
             state="loading"
             title="Loading recovery queue"
-            message="Fetching OUTCOME_UNKNOWN, NEEDS_OPERATOR, and EXECUTING actions."
+            message="Fetching actions with unknown outcomes, in-flight execution, or pending operator review."
           />
         ) : null}
 
@@ -363,7 +406,7 @@ export function RecoveryPage() {
             emptyFallback={
               <EmptyState
                 title="No actions awaiting recovery"
-                description="There are currently zero OUTCOME_UNKNOWN, NEEDS_OPERATOR, or EXECUTING actions in this tenant."
+                description="There are currently zero actions with unknown outcomes, in-flight execution, or pending operator review in this tenant."
               />
             }
           />

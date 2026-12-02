@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/v1/:path*",
+      "destination": "https://gar-backend.onrender.com/v1/:path*"
+    },
+    {
+      "source": "/health/:path*",
+      "destination": "https://gar-backend.onrender.com/health/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

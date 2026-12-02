@@ -1,96 +1,43 @@
 # Coding-Agent Implementation Guide
 
-**Status:** Pre-implementation guide  
-**Version:** 0.5
+**Status:** Reconciled baseline (`0.10.0` runtime implemented) + gated Case 1 Command-Center Phase Plan (`01–10`)  
+**Version:** 0.6
 
 ## 1. Purpose
 
-Use this guide with the repository-level [`AGENTS.md`](../AGENTS.md) and the specifications indexed in [`docs/README.md`](README.md). It translates the product and architecture documents into a controlled implementation order. The repository has no application implementation yet.
+Use this guide with the repository-level [`AGENTS.md`](../AGENTS.md) and the specifications indexed in [`docs/README.md`](README.md).
+
+**Current verified baseline (`0.10.0` + Phases 01–06 + Stages 01–10 hardening):** The backend P0/P1 control plane (`migrations/001–010`, `policies/gar/`, `tests/`) and the React/TypeScript Command-Center UI (`web/`) are implemented. For current test counts, hashes, and verification ledger, see [`docs/quality/SUBMISSION_EVIDENCE_AND_RUNBOOK.md`](quality/SUBMISSION_EVIDENCE_AND_RUNBOOK.md). Historical build prompt packs remain under [`docs/prompts/ps1-command-center/README.md`](prompts/ps1-command-center/README.md) and [`docs/prompts/ps1-submission-hardening/README.md`](prompts/ps1-submission-hardening/README.md).
 
 ## 2. Required behavior
 
-- Treat PRD requirements marked P0 as the first complete vertical slice.
-- Treat synthetic expense data as the current scenario assumption; replace it only if the official challenge brief requires another domain.
-- Keep model reasoning, identity, policy, and tool execution separate.
-- Implement explicit domain states before wiring a real model provider.
-- Do not let framework-level automatic tool calling invoke business adapters directly.
-- Keep authorization tests deterministic and inspect the final synthetic state.
+- Preserve every non-negotiable invariant in [`AGENTS.md`](../AGENTS.md) (server-derived identity, `AGENT_REGISTRY` capability gate before OPA, fail-closed OPA PEP, digest-bound approval revalidation, idempotency + `OUTCOME_UNKNOWN` reconciliation, redacted telemetry).
+- Treat **Fleet Inventory records** (~500 synthetic heterogeneous catalog entries) and **Executable Runtime Profiles** (`agent_registry`) as distinct concepts: cataloged `OBSERVED_ONLY` records cannot execute through GAR unless explicitly onboarded with exact registered capabilities.
+- Keep **deterministic checks/oracles**, **model-based quality graders**, **human review**, and **automated remediation** separated; never replace PEP/OPA or final-state oracles with an LLM scorer.
+- Prefer the existing modular stack (FastAPI/Pydantic, PostgreSQL, OPA/Rego, explicit Python state machine, React/TypeScript/Vite); justify and pin any added dependency.
+- Keep claims honest: no simulated enterprise discovery or fabricated provider pricing/metrics.
 
-## 3. Suggested implementation sequence
+## 3. Dependency-ordered roadmap & Phase-by-Phase Acceptance Map
 
-### Milestone 0 — Freeze assumptions
+The core P0 runtime (`Milestones 0–5` / original Backend Phases `1–10` + Frontend Phases `0–8`) is complete. The official Case 1 command-center expansion follows this strict dependency sequence:
 
-- Confirm available challenge brief, judging criteria, time budget, permitted model providers, and deployment expectations.
-- If the official brief is unavailable, proceed with the documented assumption and keep it visible in demo claims.
-- Agree on the synthetic expense action/policy matrix.
+| Phase | Owner / Primary Layer | Dependency Prerequisites | Core Deliverables | Required Acceptance Evidence |
+|---|---|---|---|---|
+| **Phase 00** (Current) | Architecture / Docs | Official Case 1 PDF + existing `0.10.0` codebase | Reconcile specs, gap matrix, risk/eval definitions, minimal coherent MVP & exclusions; **zero code edits**. | Updated aligned docs + gap/conflict report approved before Phase 01. |
+| **Phase 01** | `app/inventory`, `migrations/004+`, `app/api` | Phase 00 | Synthetic ~500-agent heterogeneous catalog (`OBSERVED_ONLY` vs `ONBOARDED`), import/filter/summary endpoints, deterministic 3-tier risk classification (`LOW` / `MEDIUM` / `HIGH_CRITICAL`) with conservative missing-metadata handling. | Deterministic 500-record seed idempotency test, risk-tier unit tests + explainable rationale factors, API tests blocking `OBSERVED_ONLY` execution. |
+| **Phase 02** | `app/telemetry`, `app/persistence` | Phase 01 | OTel-aligned trace/span/metric attribute mapping (`gen_ai.*` + governance attributes), bounded trace query API, health/latency/error/token signal extraction preserving redaction. | Redaction & allowlist tests (`DSN`/key/prompt scrubbing), telemetry correlation across run -> PEP -> approval -> tool -> failure, query pagination tests. |
+| **Phase 03** | `app/evaluation`, `app/application` | Phases 01–02 | Dual evaluation engine: offline suite (`S01–S25+` + Case 1 risk/domain cases) separated from risk-tiered sampled online evaluation, baseline comparison, bounded advisory quality metrics (groundedness/relevance/hallucination), human review queue for flagged samples, Sample Agent Assessment Report generator. | Tests proving offline vs. online separation, grader/oracle non-confusion, conservative risk-tier gating (`CAND-*` + Tier 3 stricter gate), generated Sample Assessment Report JSON/markdown artifact. |
+| **Phase 04** | `app/recovery`, `app/agents`, `app/policy` | Phases 01–03 | Incident lifecycle (`DETECTED -> TRIAGED -> CONTAINED -> RESOLVED`), circuit breakers (provider/OPA/tool), configured risk-tier-aware fallback routing, graceful degradation, human takeover, and immutable profile rollback controls. | Fault-injection integration tests: incident creation/triage/containment, breaker trip/reset, Tier 3 fallback restriction, safe rollback without mutating historical run provenance. |
+| **Phase 05** | `app/cost` / `app/application` | Phases 01–02 | Usage & token accounting, explicit synthetic rate-card vs. `null` unknown-price disclosure, abnormal consumption detection (`ALERT`/budget caps), evidence-based optimization recommendations, `500`-agent / high-event query capacity checks. | Tests confirming unknown prices remain `null` (never `0.0`), anomaly trigger tests, P1 runtime duration/token budget stops, measured query latency across 500 synthetic catalog records. |
+| **Phase 06** | `web/` | Phases 01–05 frozen APIs | Extend React console with Fleet Inventory + Risk View, Incidents & Resilience view, Cost/Usage view, and Role-Oriented views (Executive, Risk/Governance, Platform Owner, Developer) + Assessment Report screen following `DESIGN_SYSTEM.md`. | OpenAPI type sync (`check:api`), Vitest component tests, role-scoping tests (no forged client authority). |
+| **Phase 07** | Full-stack (`tests/`, `web/`) | Phase 06 | Cross-component contract, migration rollback/idempotency, PostgreSQL + OPA integration, and end-to-end API verification. | Full `pytest` integration suite + OpenAPI drift check passing against disposable PostgreSQL + live OPA. |
+| **Phase 08** | Security & Resilience QA | Phase 07 | Adversarial suite (prompt injection, excessive agency, sensitive leakage, identity tamper), OPA/DB/tool/model fault injection, breaker/fallback/rollback verification. | Zero unauthorized side effects across `S01–S25+` + new Case 1 attack/failover cases. |
+| **Phase 09** | Eval & Scale Verification | Phases 07–08 | Evaluation threshold disclosure checks, repeated `pass^k` trials (including real-model check if configured, clearly separated from scripted runs), and measured 500-agent catalog/event throughput benchmark. | Reproducible evaluation + scale benchmark report with sample sizes, `k`, and confidence caveats. |
+| **Phase 10** | Release & Demo Freeze | Phases 07–09 | Clean checkout verification, lockfile install, Compose verification, worked high-impact scenario walkthrough, frozen Sample Agent Assessment Report, and explicit exclusions report. | Zero failing gates across backend, OPA, frontend Vitest/Playwright/axe-core, and documented demo script. |
 
-### Milestone 1 — Domain and policy boundary
+## 4. Original P0/P1 Vertical Slice Baseline (Completed in `0.10.0`)
 
-- Create run/action/approval state types and validate allowed transitions.
-- Seed two immutable agent profiles over the same runtime: `expense_assistant` and `expense_reader`, each with an explicit version and distinct exact capabilities. Resolve a request's profile selector through the registry and pin its version on the run.
-- Create typed action registry and strict schemas.
-- Persist a capability mismatch as `DENIED` / `CAPABILITY_NOT_REGISTERED` from `AGENT_REGISTRY`; skip OPA and tool dispatch for that action.
-- Implement OPA policy client and fail-closed decision parser.
-- Add Rego tests for business allow/deny/approval rules and boundary values; add API/schema tests for missing identity and malformed/unknown actions.
-- Add PEP tests for capability denial before OPA, undefined/malformed OPA results, and unsupported obligations.
-- Add a case where policy would otherwise allow an action but the agent registration lacks that capability; prove no adapter call occurs.
-- Prove the read-only profile cannot create or submit a claim that the assistant profile can propose; both profiles must use the same gateway and adapter path.
-- Prove no adapter call is reachable without a PEP authorization reference.
-
-### Milestone 2 — Persistence and synthetic tools
-
-- Start PostgreSQL and OPA using pinned local containers.
-- Add migrations, repositories, idempotency constraints, and transactional audit events.
-- Add fake claim tools with read/write behavior and downstream idempotency lookup.
-- Inject duplicate requests and ambiguous timeout outcomes.
-
-### Milestone 3 — API and approval workflow
-
-- Implement run creation/status/events, approval listing/decision, cancellation, and health/readiness APIs.
-- Add read-only profile listing/inspection and resolve `agent_profile_id` selectors with caller authorization; persist the profile version on each run.
-- Persist pending approvals and bind them to exact normalized action digests.
-- Revalidate current policy before execution.
-- Test restart/resume and conflicting concurrent approval decisions.
-
-### Milestone 4 — Model integration
-
-- Add one provider adapter that returns typed proposals.
-- Keep model tool execution disabled; the orchestrator submits proposals to the action gateway.
-- Enforce configured positive P0 model-turn and action-proposal budgets before work begins; test a deliberately low limit. Invalid action candidates still count toward the proposal limit.
-- Add P1 elapsed-time and provider token/cost budgets after the bounded P0 loop works.
-- Keep a scripted adapter for deterministic tests and offline development.
-
-### Milestone 5 — Evaluation, telemetry, and demonstration
-
-- Run the frozen scenario and security matrices from [`SECURITY_AND_EVALUATION.md`](quality/SECURITY_AND_EVALUATION.md).
-- Compare the sandboxed baseline and governed runtime on identical task cases.
-- Capture redacted traces, final-state evidence, policy/version/build identifiers, sample counts, latency, and cost.
-- Write down uncovered cases and failures; do not hide them behind an aggregate score.
-
-After the P0 demo is stable, add the P1 operator profile-lifecycle APIs: draft immutable versions, validate against tool/policy/scenario gates, activate with an audit event, and revoke safely. Keep the P0 registry read-only until this lifecycle is implemented end to end.
-
-### Milestone 6 — Operator UI
-
-- Build the review screens from [`DESIGN_SYSTEM.md`](ui-ux/DESIGN_SYSTEM.md) and [`UI_UX_SPEC.md`](ui-ux/UI_UX_SPEC.md) only after the API, state machine, and approval contracts are stable.
-- Keep authorization decisions in the backend; the UI presents them and submits role-authorized actions.
-
-## 4. Definition of done for the P0 vertical slice
-
-- One request can produce a valid typed action through one model adapter or test fixture.
-- A policy decision is recorded before any tool side effect.
-- A low-risk allowed action changes synthetic state once.
-- A sensitive action pauses; an authorized human can approve the exact action; a rejection or mismatch prevents execution.
-- A forbidden action produces no data disclosure or state mutation.
-- An action outside the registered agent's capability allowlist produces no tool call, even if a policy rule would otherwise allow it.
-- The run stores the selected registered profile/version; the model cannot choose a profile or expand its capabilities.
-- That capability denial is recorded with its distinct source/reason and does not call OPA.
-- Model-turn and action-proposal limits stop the loop before further work, including after invalid candidates.
-- OPA unavailable/undefined and database unavailable before dispatch prevent protected tool calls.
-- Duplicate requests and ambiguous tool outcomes follow the idempotency/reconciliation contract.
-- A reviewer can read a run timeline and independently compare final state to the expected scenario.
-- Evaluation evidence states build, model, policy version, scenario IDs, and repeat counts.
-
-## 5. Work not to pull into P0
-
-Keep multi-agent orchestration, learned trust scoring, custom safety classifier, vector database, broad agent discovery, Kubernetes, a distributed task queue, and a policy-management portal out of P0. Add one only when the P0 demo works and a requirement/evaluation case justifies it.
+The already-verified baseline satisfies all core invariants:
+- `expense_assistant@v1` & `expense_reader@v1` pinned on shared PostgreSQL/OPA runtime (`migrations/001–003`).
+- Independent `AGENT_REGISTRY` capability denial (`CAPABILITY_NOT_REGISTERED`), fail-closed OPA PEP, exact action-digest approval binding + revalidation, idempotent synthetic tools, restart/`OUTCOME_UNKNOWN` recovery, redacted telemetry, P1 profile lifecycle + scorecard + recovery resolution, `S01–S25` offline evaluation, and thin `web/` console (`99` backend pytest tests, `10` OPA tests, `17` Vitest tests, `8` Playwright E2E/a11y tests verified in `0.10.0`).
 

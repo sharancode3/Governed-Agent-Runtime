@@ -110,6 +110,23 @@ def reset_local_data(pool: ConnectionPool) -> None:
             cur.execute(
                 """
                 TRUNCATE TABLE
+                    optimization_recommendations,
+                    cost_anomalies,
+                    budget_reservations,
+                    budget_pools,
+                    usage_ledger,
+                    pricing_catalog,
+                    containment_idempotency,
+                    profile_suspensions,
+                    dependency_breakers,
+                    incident_events,
+                    incidents,
+                    agent_assessment_reports,
+                    online_eval_samples,
+                    run_feedback,
+                    telemetry_records,
+                    fleet_inventory_events,
+                    fleet_inventory_assets,
                     action_resolutions,
                     agent_lifecycle_events,
                     synthetic_tool_idempotency,

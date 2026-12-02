@@ -6,6 +6,7 @@ import {
   findDemoPrincipal,
   type DemoPrincipalId,
 } from "../api/demoIdentity";
+import { PreferencesProvider } from "../state/PreferencesContext";
 import { DemoIdentityContext } from "../state/useDemoIdentity";
 
 export function TestProviders({
@@ -23,21 +24,23 @@ export function TestProviders({
 }) {
   const activePrincipal = principalId ? (findDemoPrincipal(principalId) ?? null) : null;
   return (
-    <DemoIdentityContext.Provider
-      value={{
-        demoEnabled: principalId !== null,
-        principals: DEMO_PRINCIPAL_FIXTURES,
-        activePrincipal,
-        setActivePrincipalId: () => undefined,
-        apiClient,
-      }}
-    >
-      <MemoryRouter initialEntries={[...initialEntries]}>
-        <Routes>
-          <Route path={routePath} element={element} />
-          <Route path="*" element={<div>Navigated away</div>} />
-        </Routes>
-      </MemoryRouter>
-    </DemoIdentityContext.Provider>
+    <PreferencesProvider>
+      <DemoIdentityContext.Provider
+        value={{
+          demoEnabled: principalId !== null,
+          principals: DEMO_PRINCIPAL_FIXTURES,
+          activePrincipal,
+          setActivePrincipalId: () => undefined,
+          apiClient,
+        }}
+      >
+        <MemoryRouter initialEntries={[...initialEntries]}>
+          <Routes>
+            <Route path={routePath} element={element} />
+            <Route path="*" element={<div>Navigated away</div>} />
+          </Routes>
+        </MemoryRouter>
+      </DemoIdentityContext.Provider>
+    </PreferencesProvider>
   );
 }

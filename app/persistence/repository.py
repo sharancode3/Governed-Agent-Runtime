@@ -437,6 +437,85 @@ class PostgresAgentRegistry:
             raise DomainViolationError(ErrorCode.AGENT_PROFILE_NOT_FOUND, "Activated profile vanished.")
         return _row_to_agent_registration(updated_row)
 
+    def rollback_profile_version(
+        self,
+        *,
+        profile_id: str,
+        target_version: int,
+        actor_id: str,
+        eval_run_id: str,
+        rolled_back_at: datetime,
+        event: ProfileLifecycleEvent,
+    ) -> AgentRegistration:
+        """Reactivate a previously validated SUPERSEDED immutable version without altering history."""
+        with db_transaction(self._pool) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT profile_version, enabled, lifecycle_state
+                    FROM agent_registry
+                    WHERE profile_id = %s
+                    FOR UPDATE
+                    """,
+                    (profile_id,),
+                )
+                rows = cur.fetchall()
+                target = next((r for r in rows if int(r[0]) == target_version), None)
+                if target is None:
+                    raise DomainViolationError(
+                        ErrorCode.AGENT_PROFILE_NOT_FOUND,
+                        f"Profile '{profile_id}' version {target_version} was not found.",
+                    )
+                if not target[1] or target[2] == ProfileLifecycleState.REVOKED.value:
+                    raise DomainViolationError(
+                        ErrorCode.AGENT_PROFILE_DISABLED,
+                        f"Revoked profile version '{profile_id}' v{target_version} cannot be rolled back.",
+                    )
+                if target[2] != ProfileLifecycleState.SUPERSEDED.value:
+                    raise DomainViolationError(
+                        ErrorCode.CONFLICT,
+                        f"Profile version '{profile_id}' v{target_version} is {target[2]}, not SUPERSEDED.",
+                    )
+                cur.execute(
+                    """
+                    UPDATE agent_registry
+                    SET is_active = FALSE,
+                        lifecycle_state = 'SUPERSEDED'
+                    WHERE profile_id = %s AND is_active = TRUE
+                    """,
+                    (profile_id,),
+                )
+                cur.execute(
+                    """
+                    UPDATE agent_registry
+                    SET is_active = TRUE,
+                        enabled = TRUE,
+                        lifecycle_state = 'ACTIVE',
+                        activated_by = %s,
+                        activated_at = %s,
+                        activation_eval_run_id = %s
+                    WHERE profile_id = %s AND profile_version = %s
+                    """,
+                    (actor_id, rolled_back_at, eval_run_id, profile_id, target_version),
+                )
+                self._insert_lifecycle_event(cur, event)
+                cur.execute(
+                    """
+                    SELECT profile_id, profile_version, owner_id, enabled,
+                           capabilities, allowed_roles, model_ref, policy_bundle_ref,
+                           max_model_turns, max_action_proposals, created_at,
+                           lifecycle_state, is_active, activated_by, activated_at,
+                           activation_eval_run_id, revoked_by, revoked_at, revocation_reason
+                    FROM agent_registry
+                    WHERE profile_id = %s AND profile_version = %s
+                    """,
+                    (profile_id, target_version),
+                )
+                updated_row = cur.fetchone()
+        if updated_row is None:  # pragma: no cover
+            raise DomainViolationError(ErrorCode.AGENT_PROFILE_NOT_FOUND, "Rolled-back profile vanished.")
+        return _row_to_agent_registration(updated_row)
+
     def append_profile_lifecycle_event(self, event: ProfileLifecycleEvent) -> None:
         """Persist an append-only profile lifecycle governance event."""
         with db_transaction(self._pool) as conn:

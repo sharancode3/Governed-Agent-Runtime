@@ -10,6 +10,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from app.domain.entities import AuthorizationDecision, PolicyInput
+from app.domain.ports import DependencyBreakerPort
 from app.domain.states import (
     DecisionOutcome,
     DecisionSource,
@@ -94,6 +95,7 @@ class OpaHttpClient:
         policy_path: str = "gar/expense/decision",
         timeout_seconds: float = 2.0,
         client: httpx.Client | None = None,
+        breaker_registry: DependencyBreakerPort | None = None,
     ) -> None:
         cleaned_url = opa_url.strip().rstrip("/")
         cleaned_path = policy_path.strip().lstrip("/")
@@ -107,6 +109,7 @@ class OpaHttpClient:
         self._timeout = timeout_seconds
         self._owns_client = client is None
         self._client = client or httpx.Client(timeout=timeout_seconds)
+        self._breaker_registry = breaker_registry
 
     def close(self) -> None:
         """Close underlying HTTP client if owned by this adapter."""
@@ -128,7 +131,15 @@ class OpaHttpClient:
         input_digest: str,
         policy_input: PolicyInput,
     ) -> AuthorizationDecision:
-        """Query OPA and strictly validate decision payload; fail closed on errors/undefined."""
+        """Query OPA and strictly validate decision payload; fail closed on errors/undefined/breaker."""
+        if self._breaker_registry is not None:
+            permitted, _, br_status = self._breaker_registry.before_call("opa_pdp")
+            if not permitted:
+                raise DomainViolationError(
+                    ErrorCode.POLICY_UNAVAILABLE,
+                    f"OPA policy dependency breaker is {br_status.state.value}; failing closed.",
+                )
+
         payload = build_opa_input_document(policy_input)
         try:
             response = self._client.post(
@@ -137,17 +148,29 @@ class OpaHttpClient:
                 timeout=self._timeout,
             )
         except httpx.TimeoutException as exc:
+            if self._breaker_registry is not None:
+                self._breaker_registry.record_failure(
+                    "opa_pdp", error_code=ErrorCode.POLICY_UNAVAILABLE.value
+                )
             raise DomainViolationError(
                 ErrorCode.POLICY_UNAVAILABLE,
                 "Policy decision service timed out.",
             ) from exc
         except httpx.HTTPError as exc:
+            if self._breaker_registry is not None:
+                self._breaker_registry.record_failure(
+                    "opa_pdp", error_code=ErrorCode.POLICY_UNAVAILABLE.value
+                )
             raise DomainViolationError(
                 ErrorCode.POLICY_UNAVAILABLE,
                 "Policy decision service request failed.",
             ) from exc
 
         if response.status_code != 200:
+            if self._breaker_registry is not None:
+                self._breaker_registry.record_failure(
+                    "opa_pdp", error_code=f"OPA_HTTP_{response.status_code}"
+                )
             raise DomainViolationError(
                 ErrorCode.POLICY_UNAVAILABLE,
                 f"Policy decision service returned HTTP {response.status_code}.",
@@ -156,6 +179,10 @@ class OpaHttpClient:
         try:
             body = response.json()
         except ValueError as exc:
+            if self._breaker_registry is not None:
+                self._breaker_registry.record_failure(
+                    "opa_pdp", error_code=ErrorCode.POLICY_UNDEFINED.value
+                )
             raise DomainViolationError(
                 ErrorCode.POLICY_UNDEFINED,
                 "Policy decision service returned invalid JSON.",
@@ -163,6 +190,10 @@ class OpaHttpClient:
 
         if not isinstance(body, dict) or "result" not in body or body["result"] is None:
             # OPA returns HTTP 200 with missing or null `result` when decision is undefined.
+            if self._breaker_registry is not None:
+                self._breaker_registry.record_failure(
+                    "opa_pdp", error_code=ErrorCode.POLICY_UNDEFINED.value
+                )
             raise DomainViolationError(
                 ErrorCode.POLICY_UNDEFINED,
                 "Policy evaluation returned an undefined decision.",
@@ -170,6 +201,10 @@ class OpaHttpClient:
 
         raw_result = body["result"]
         if not isinstance(raw_result, dict):
+            if self._breaker_registry is not None:
+                self._breaker_registry.record_failure(
+                    "opa_pdp", error_code=ErrorCode.POLICY_UNDEFINED.value
+                )
             raise DomainViolationError(
                 ErrorCode.POLICY_UNDEFINED,
                 "Policy evaluation returned non-object decision result.",
@@ -178,10 +213,17 @@ class OpaHttpClient:
         try:
             parsed = _OpaDecisionPayload.model_validate(raw_result)
         except ValidationError as exc:
+            if self._breaker_registry is not None:
+                self._breaker_registry.record_failure(
+                    "opa_pdp", error_code=ErrorCode.POLICY_UNDEFINED.value
+                )
             raise DomainViolationError(
                 ErrorCode.POLICY_UNDEFINED,
                 "Policy decision payload failed schema validation.",
             ) from exc
+
+        if self._breaker_registry is not None:
+            self._breaker_registry.record_success("opa_pdp")
 
         return AuthorizationDecision(
             decision_id=f"dec_{uuid4().hex[:16]}",

@@ -85,8 +85,40 @@ def test_frontend_client_endpoints_exist_in_openapi_and_contracts_doc() -> None:
             normalized = "/v1/admin/agents/{agent_profile_id}/versions"
         elif "/v1/admin/agents/" in no_qs and no_qs.endswith("/revoke"):
             normalized = "/v1/admin/agents/{agent_profile_id}/revoke"
+        elif "/v1/admin/agents/" in no_qs and no_qs.endswith("/rollback"):
+            normalized = "/v1/admin/agents/{agent_profile_id}/rollback"
         elif "/v1/agents/" in no_qs:
             normalized = "/v1/agents/{agent_profile_id}"
+        elif "/v1/inventory/agents/" in no_qs and no_qs.endswith("/lifecycle"):
+            normalized = "/v1/inventory/agents/{asset_id}/lifecycle"
+        elif "/v1/inventory/agents/" in no_qs and no_qs.endswith("/assess"):
+            normalized = "/v1/inventory/agents/{asset_id}/assess"
+        elif "/v1/inventory/agents/" in no_qs:
+            normalized = "/v1/inventory/agents/{asset_id}"
+        elif "/v1/evaluation/samples/" in no_qs and no_qs.endswith("/review"):
+            normalized = "/v1/evaluation/samples/{sample_id}/review"
+        elif "/v1/evaluation/samples/" in no_qs and no_qs.endswith("/semantic-annotations"):
+            normalized = "/v1/evaluation/samples/{sample_id}/semantic-annotations"
+        elif "/v1/evaluation/samples/" in no_qs and no_qs.endswith("/semantic-adjudicate"):
+            normalized = "/v1/evaluation/samples/{sample_id}/semantic-adjudicate"
+        elif "/v1/reports/agents/" in no_qs and no_qs.endswith("/assessment"):
+            normalized = "/v1/reports/agents/{profile_id}/assessment"
+        elif no_qs == "/v1/incidents/detect":
+            normalized = "/v1/incidents/detect"
+        elif "/v1/incidents/" in no_qs and no_qs.endswith("/triage"):
+            normalized = "/v1/incidents/{incident_id}/triage"
+        elif "/v1/incidents/" in no_qs and no_qs.endswith("/contain"):
+            normalized = "/v1/incidents/{incident_id}/contain"
+        elif "/v1/incidents/" in no_qs and no_qs.endswith("/resolve"):
+            normalized = "/v1/incidents/{incident_id}/resolve"
+        elif "/v1/incidents/" in no_qs:
+            normalized = "/v1/incidents/{incident_id}"
+        elif "/v1/resilience/breakers/" in no_qs and no_qs.endswith("/control"):
+            normalized = "/v1/resilience/breakers/{dependency_name}/control"
+        elif "/v1/cost/recommendations/" in no_qs and no_qs.endswith("/decision"):
+            normalized = "/v1/cost/recommendations/{rec_id}/decision"
+        elif "/v1/runs/" in no_qs and no_qs.endswith("/feedback"):
+            normalized = "/v1/runs/{run_id}/feedback"
         elif "/v1/runs/" in no_qs and no_qs.endswith("/events"):
             normalized = "/v1/runs/{run_id}/events"
         elif "/v1/runs/" in no_qs and no_qs.endswith("/cancel"):

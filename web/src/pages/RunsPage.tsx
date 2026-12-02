@@ -1,3 +1,4 @@
+import { Bot, CheckCircle2, Clock, PlayCircle } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import type {
@@ -13,6 +14,7 @@ import {
   DataTable,
   Disclosure,
   EmptyState,
+  MetricSummaryStrip,
   Panel,
   RunStatusBadge,
   Select,
@@ -21,6 +23,7 @@ import {
   type DataColumn,
 } from "../components";
 import { useDemoIdentity } from "../state/useDemoIdentity";
+import { formatProfileLabel } from "../utils/formatters";
 import {
   ALL_RUN_STATES,
   createClientIdempotencyKey,
@@ -310,6 +313,53 @@ export function RunsPage() {
         </Button>
       </div>
 
+      <MetricSummaryStrip
+        label="Runs summary from active backend response"
+        items={[
+          {
+            id: "profiles",
+            label: "Authorized profiles",
+            value: agentsStatus === "ready" ? agents.length : "—",
+            hint: "Enabled for active persona",
+            tone: "accent",
+            icon: <Bot size={16} />,
+          },
+          {
+            id: "matching",
+            label: "Matching runs",
+            value: runsStatus === "ready" ? runsTotal : "—",
+            hint: "Within caller tenant scope",
+            tone: "neutral",
+            icon: <PlayCircle size={16} />,
+          },
+          {
+            id: "succeeded",
+            label: "Succeeded (page)",
+            value:
+              runsStatus === "ready"
+                ? runs.filter((r) => r.state === "SUCCEEDED").length
+                : "—",
+            hint: "In current paginated slice",
+            tone: "ready",
+            icon: <CheckCircle2 size={16} />,
+          },
+          {
+            id: "waiting",
+            label: "Waiting approval",
+            value:
+              runsStatus === "ready"
+                ? runs.filter((r) => r.state === "WAITING_FOR_APPROVAL").length
+                : "—",
+            hint: "Pending review on this page",
+            tone:
+              runs.some((r) => r.state === "WAITING_FOR_APPROVAL")
+                ? "warn"
+                : "neutral",
+            icon: <Clock size={16} />,
+          },
+        ]}
+      />
+
       <Panel
         title="Start a governed run"
         subtitle="Profile selection is resolved and pinned server-side; model output cannot escalate identity or capabilities."
@@ -352,7 +402,7 @@ export function RunsPage() {
                 }}
                 options={agents.map((a) => ({
                   value: a.agent_profile_id,
-                  label: `${a.agent_profile_id} (v${a.profile_version} · ${a.model_ref})`,
+                  label: `${formatProfileLabel(a.agent_profile_id, a.profile_version)} · ${a.model_ref}`,
                 }))}
                 helpText="Only enabled profiles authorized for your caller role appear."
               />

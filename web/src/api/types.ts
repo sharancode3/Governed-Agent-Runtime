@@ -44,6 +44,118 @@ export type RuntimeTelemetryProfileEntry =
 export type OperationalScorecardResponse =
   components["schemas"]["OperationalScorecardResponse"];
 
+// Phase 01 — Inventory & Risk Tiers
+export type InventoryAssetItem = components["schemas"]["InventoryAssetSummaryItem"];
+export type InventoryListResponse = components["schemas"]["InventoryAssetsListResponse"];
+export type InventoryDetailResponse = components["schemas"]["InventoryAssetDetailResponse"];
+export type InventorySummaryResponse = components["schemas"]["InventorySummaryResponse"];
+export type InventoryLifecycleTransitionRequest =
+  components["schemas"]["TransitionInventoryLifecycleRequest"];
+export type RiskTierAssessmentResponse = components["schemas"]["RiskTierAssessmentResponse"];
+
+// Phase 02 — Telemetry
+export type TelemetryRecordItem = components["schemas"]["TelemetryRecordItem"];
+export type TelemetryRecordsResponse = components["schemas"]["TelemetryRecordsResponse"];
+export type TelemetrySummaryResponse = components["schemas"]["TelemetrySummaryResponse"];
+export type RunFeedbackResponse = components["schemas"]["RunFeedbackItem"];
+export type RunFeedbackListResponse = components["schemas"]["RunFeedbackListResponse"];
+export type CreateRunFeedbackRequest = components["schemas"]["SubmitRunFeedbackRequest"];
+
+// Phase 03 — Evaluation & Assessment Reports
+export interface EvalCatalogResponse {
+  catalog_version: string;
+  datasets: Record<string, unknown>;
+  metrics: Array<Record<string, unknown>>;
+  calibration_rules?: Record<string, unknown>;
+  risk_tier_schedules?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+export type EvalRunSummaryItem = components["schemas"]["OfflineEvaluationRunItem"];
+export type EvalRunListResponse = components["schemas"]["OfflineEvaluationRunsResponse"];
+export type TriggerEvalRunRequest = components["schemas"]["RunOfflineEvaluationRequest"];
+export type TriggerEvalRunResponse = components["schemas"]["OfflineEvaluationRunItem"];
+export type OnlineSampleItem = components["schemas"]["OnlineEvalSampleItem"];
+export type OnlineSampleListResponse = components["schemas"]["OnlineEvalSampleListResponse"];
+export type TriggerOnlineSamplingRequest =
+  components["schemas"]["SampleOnlineEvalRequest"];
+export type TriggerOnlineSamplingResponse =
+  components["schemas"]["OnlineSamplingTriggerResponse"];
+export type ReviewOnlineSampleRequest = components["schemas"]["ReviewOnlineSampleRequest"];
+export type AgentAssessmentReportResponse =
+  components["schemas"]["AssessmentReportResponse"];
+export type GenerateAssessmentReportRequest =
+  components["schemas"]["GenerateAssessmentReportRequest"];
+
+// Phase 04 — Incidents, Resilience & Rollback
+export type IncidentSummaryItem = components["schemas"]["IncidentSummaryItem"];
+export type IncidentEventItem = components["schemas"]["IncidentEventItem"];
+export type IncidentListResponse = components["schemas"]["IncidentListResponse"];
+export type IncidentDetailResponse = components["schemas"]["IncidentDetailResponse"];
+export type CreateIncidentRequest = components["schemas"]["CreateIncidentRequest"];
+export type CreateIncidentResponse = components["schemas"]["CreateIncidentResponse"];
+export type TriageIncidentRequest = components["schemas"]["TriageIncidentRequest"];
+export type ContainIncidentRequest = components["schemas"]["ContainIncidentRequest"];
+export type ContainIncidentResponse = components["schemas"]["ContainIncidentResponse"];
+export type ResolveIncidentRequest = components["schemas"]["ResolveIncidentRequest"];
+export type DetectIncidentsRequest = components["schemas"]["DetectionSweepRequest"];
+export type DetectIncidentsResponse = components["schemas"]["DetectionSweepResponse"];
+export type DependencyBreakerItem = components["schemas"]["DependencyBreakerItem"];
+export type BreakersResponse = components["schemas"]["BreakersResponse"];
+export type ControlBreakerRequest = components["schemas"]["ControlBreakerRequest"];
+export type SimulateRegionalOutageRequest =
+  components["schemas"]["SimulateRegionalOutageRequest"];
+export type RegionalOutageResponse = components["schemas"]["RegionalOutageResponse"];
+export type RollbackProfileRequest = components["schemas"]["RollbackProfileRequest"];
+
+// Phase 05 — Cost & Capacity
+export type PricingCatalogItem = components["schemas"]["PricingCatalogItem"];
+export type PricingCatalogResponse = components["schemas"]["PricingCatalogResponse"];
+export type CreatePricingCatalogRequest =
+  components["schemas"]["CreatePricingCatalogRequest"];
+export type UsageRecordItem = components["schemas"]["UsageRecordItem"];
+export type UsageListResponse = components["schemas"]["UsageListResponse"];
+export type CostProfileSummaryItem = components["schemas"]["CostProfileSummaryItem"];
+export type CostSummaryResponse = components["schemas"]["CostSummaryResponse"];
+export type BudgetPoolResponse = components["schemas"]["BudgetPoolResponse"];
+export type ConfigureBudgetPoolRequest =
+  components["schemas"]["ConfigureBudgetPoolRequest"];
+export type CostAnomalyItem = components["schemas"]["CostAnomalyItem"];
+export type CostAnomalyListResponse = components["schemas"]["CostAnomalyListResponse"];
+export type DetectCostAnomaliesRequest =
+  components["schemas"]["DetectCostAnomaliesRequest"];
+export type OptimizationRecommendationItem =
+  components["schemas"]["OptimizationRecommendationItem"];
+export type RecommendationListResponse =
+  components["schemas"]["RecommendationListResponse"];
+export type GenerateRecommendationsRequest =
+  components["schemas"]["GenerateRecommendationsRequest"];
+export type DecideRecommendationRequest =
+  components["schemas"]["DecideRecommendationRequest"];
+export type CapacityBenchmarkRequest =
+  components["schemas"]["CapacityBenchmarkRequest"];
+export type CapacityBenchmarkResponse =
+  components["schemas"]["CapacityBenchmarkResponse"];
+export type SubmitSemanticAnnotationRequest =
+  components["schemas"]["SubmitSemanticAnnotationRequest"];
+export type SemanticAnnotationItem =
+  components["schemas"]["SemanticAnnotationItem"];
+export type SemanticAnnotationListResponse =
+  components["schemas"]["SemanticAnnotationListResponse"];
+export type AdjudicateSemanticSampleRequest =
+  components["schemas"]["AdjudicateSemanticSampleRequest"];
+export type SemanticAdjudicationItem =
+  components["schemas"]["SemanticAdjudicationItem"];
+
+export interface InventoryListQueryParams {
+  lifecycle_state?: string;
+  risk_tier?: string;
+  domain?: string;
+  business_criticality?: string;
+  search?: string;
+  limit?: number;
+  offset?: number;
+}
+
 export interface ApiErrorDetail {
   code: string;
   message: string;

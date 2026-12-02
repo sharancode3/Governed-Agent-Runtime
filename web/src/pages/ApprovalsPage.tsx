@@ -1,3 +1,4 @@
+import { AlertTriangle, CheckSquare, Clock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type {
@@ -9,6 +10,7 @@ import {
   Button,
   DataTable,
   EmptyState,
+  MetricSummaryStrip,
   Panel,
   Select,
   StatusNotice,
@@ -21,6 +23,7 @@ import {
   getApprovalStateDescription,
   isApprovalPastExpiry,
 } from "../utils/approvalState";
+import { formatProfileLabel } from "../utils/formatters";
 import { formatTimestamp } from "../utils/runState";
 
 export function ApprovalsPage() {
@@ -117,7 +120,7 @@ export function ApprovalsPage() {
         <div className="gar-stack">
           <span>{row.requester_principal_id}</span>
           <span className="gar-field-help">
-            {row.agent_profile_id}@v{row.agent_profile_version} ·{" "}
+            {formatProfileLabel(row.agent_profile_id, row.agent_profile_version)} ·{" "}
             {row.reason_code ?? "—"}
           </span>
         </div>
@@ -171,6 +174,48 @@ export function ApprovalsPage() {
           state="degraded"
           title="Active persona lacks approver role"
           message="The backend restricts approval queue inspection and decisions to principals with the approver role (for example mgr_901 or ops_001). Server authorization remains authoritative."
+        />
+      ) : null}
+
+      {hasApproverRole ? (
+        <MetricSummaryStrip
+          label="Approval queue summary from active backend response"
+          items={[
+            {
+              id: "queue-total",
+              label: `Matching (${statusFilter})`,
+              value: loadStatus === "ready" ? total : "—",
+              hint: "Server-filtered tenant queue",
+              tone: "accent",
+              icon: <CheckSquare size={16} />,
+            },
+            {
+              id: "page-count",
+              label: "Shown on page",
+              value: loadStatus === "ready" ? approvals.length : "—",
+              hint: "Ready for inspection",
+              tone: "neutral",
+              icon: <Clock size={16} />,
+            },
+            {
+              id: "past-expiry",
+              label: "Past expiry (page)",
+              value:
+                loadStatus === "ready"
+                  ? approvals.filter(
+                      (a) =>
+                        a.status === "PENDING" && isApprovalPastExpiry(a.expires_at),
+                    ).length
+                  : "—",
+              hint: "Revalidation blocks expired approvals",
+              tone: approvals.some(
+                (a) => a.status === "PENDING" && isApprovalPastExpiry(a.expires_at),
+              )
+                ? "warn"
+                : "neutral",
+              icon: <AlertTriangle size={16} />,
+            },
+          ]}
         />
       ) : null}
 

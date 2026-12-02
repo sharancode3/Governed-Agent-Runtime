@@ -27,4 +27,12 @@
 | **`pass^k`** | The fraction of tasks that succeed in all `k` independent attempts; report the tasks, model, and number of attempts. |
 | **Fail closed** | If required authorization cannot be established, the protected action does not execute. |
 | **Synthetic data** | Fake data created for testing and demonstration; it is not connected to real employees or payments. |
+| **Inventory agent record** | Metadata entry in the simulated ~500-agent enterprise catalog (`OBSERVED_ONLY`, `ONBOARDED`, or `SUSPENDED`/`RETIRED`). Does not by itself confer execution capability in GAR. |
+| **Onboarded runtime profile** | Explicitly registered, immutable server-side profile (`agent_registry`) bound to allowed roles, exact tool capabilities, policy bundle, risk tier, and runtime budgets. Only onboarded active profiles execute runs. |
+| **Explainable risk tier** | Deterministic governance classification (`LOW`, `MEDIUM`, `HIGH_CRITICAL`) computed from explicit factors (data sensitivity, write/financial blast radius, autonomy level, guardrail coverage, business criticality) that controls evaluation frequency, online sampling, deployment approvals, and fallback restrictions. Never an LLM authorization token. |
+| **Sampled online evaluation** | Post-run evaluation executed on a risk-tier-configured fraction of runs and persisted separately from deterministic offline pre-release benchmarks (`S01–S25+`). |
+| **Model-based grader** | Optional LLM scorer measuring qualitative text properties (groundedness, relevance, hallucination risk) on bounded samples; never serves as a PEP/PDP or overrides deterministic state oracles. |
+| **Incident** | Tracked governance, safety, dependency, latency, or cost-anomaly event (`DETECTED -> TRIAGED -> CONTAINED -> RESOLVED`) linked to triggering traces/actions and containment records. |
+| **Circuit breaker** | Bounded dependency health guard (closed, open, half-open) that halts futile provider/tool calls during repeated failures while preserving fail-closed security for protected actions. |
+| **Agent assessment report** | Structured, evidence-linked readiness and risk summary for an agent profile covering risk tier, deterministic/online evaluation metrics, critical risks, cost/latency observations, and prioritized recommendations. |
 

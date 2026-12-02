@@ -1,8 +1,8 @@
 # PS1 UI/UX Specification
 
-**Status:** User-selected visual direction; PS1-specific interaction contract reconciled with implemented backend APIs  
-**Version:** 0.10.0  
-**Priority:** Implement thin client after backend API contracts and evaluation gates pass
+**Status:** Implemented PS1 thin client (`web/`), updated with theme support, adaptive device layout, summary strips, and `/settings`  
+**Version:** 0.10.1  
+**Priority:** Thin client consuming verified backend API contracts
 
 ## 1. Design reference and adaptation boundary
 
@@ -26,15 +26,20 @@ Use a persistent left sidebar on desktop and an accessible navigation drawer on 
 
 | Route | Purpose | Status / Priority |
 |---|---|---|
-| `/` | Redirect cleanly to `/runs` (`/` aggregate overview deferred until summary endpoint exists). | P0 UI |
-| `/runs` | Scoped, paginated run list (`GET /v1/runs`), state/profile/date filters, and task submission (`POST /v1/runs`). | P0 UI |
-| `/runs/:runId` | Run timeline (`GET /v1/runs/{run_id}/events`), status, pending approval link, and safe cancellation. | P0 UI |
-| `/approvals` | Pending/scoped approvals (`GET /v1/approvals`) in the signed-in approver's tenant scope. | P0 UI |
-| `/approvals/:approvalId` | Exact action review (`GET /v1/approvals/{approval_id}`) and one-time approve/reject (`POST .../decision`). | P0 UI |
-| `/agents`, `/agents/:profileId` | Registered profile catalog (`GET /v1/agents`), version history, and operator version lifecycle (`draft`, gated `activate`, `revoke` via `/v1/admin/agents/*`). | Selected P1 UI |
-| `/recovery`, `/actions/:actionId` | Operator recovery queue (`GET /v1/admin/actions`), read-only reconciliation, and evidence-backed resolution (`/v1/actions/{action_id}/*`). | Selected P1 UI |
-| `/operations/scorecard` | Operator operational scorecard and separated stored evaluation summaries (`GET /v1/admin/scorecard`). | Selected P1 UI |
-| `/overview`, `/policies`, `/evaluation` | Aggregate summary dashboard, standalone policy catalog, and interactive evaluation page. | Deferred (no backend read APIs yet; evaluation runs via `python -m app.evaluation`) |
+| `/` | Redirect cleanly to `/overview`. | Phase 06 UI |
+| `/overview` | Role-oriented Command-Center Overview (`Executive`, `Risk & Compliance`, `Platform Owner`, `Developer` presentation lenses) backed strictly by server APIs and RBAC. | Phase 06 UI (Implemented) |
+| `/inventory`, `/inventory/:assetId` | Synthetic 500-agent Fleet Inventory with server filters/pagination (`OBSERVED_ONLY` vs `ONBOARDED_RUNTIME`), explainable 3-tier risk rationale, missing-evidence flags, and operator lifecycle transitions. | Phase 06 UI (Implemented) |
+| `/evaluation` | Separated offline deterministic evaluation catalog & runs (`S01–S25`, `RT01–RT06`) vs risk-tiered sampled online evaluations and human review queue. | Phase 06 UI (Implemented) |
+| `/incidents`, `/incidents/:incidentId` | Audited incident queue/detail (`DETECTED -> TRIAGED -> CONTAINED -> RESOLVED`), dry-run containment preview, `OUTCOME_UNKNOWN` closure blocker disclosures, dependency circuit breakers, and synthetic regional outage check. | Phase 06 UI (Implemented) |
+| `/operations/cost` | Usage ledger, versioned pricing catalog (`price-ref-v1` vs explicit `null` unpriced calls), anomaly detection, human-reviewed optimization recommendations (`auto_applied=false`), and repeatable 500-agent capacity benchmark. | Phase 06 UI (Implemented) |
+| `/runs`, `/runs/:runId` | Scoped, paginated run list (`GET /v1/runs`), run timeline (`GET /v1/runs/{run_id}/events`), status, pending approval link, and safe cancellation. | P0 UI (Implemented) |
+| `/approvals`, `/approvals/:approvalId` | Pending/scoped approvals (`GET /v1/approvals`), exact normalized action review (`GET /v1/approvals/{approval_id}`), and one-time approve/reject (`POST .../decision`). | P0 UI (Implemented) |
+| `/agents`, `/agents/:profileId` | Registered profile catalog (`GET /v1/agents`), immutable version lifecycle (`draft`, gated `activate`, `rollback`, `revoke`), and persisted **Sample Agent Assessment Report** generator/viewer. | P1 + Phase 06 UI (Implemented) |
+| `/recovery`, `/actions/:actionId` | Operator recovery queue (`GET /v1/admin/actions`), read-only reconciliation, and evidence-backed manual resolution (`/v1/actions/{action_id}/*`). | Selected P1 UI (Implemented) |
+| `/operations/scorecard` | Operator operational scorecard (`GET /v1/admin/scorecard`) showing `provider_cost_usd: null` unless provider billing exists, alongside Phase 05 `/v1/cost/*` & `/v1/capacity/benchmark` API contracts. | Selected P1 UI (Implemented) |
+| `/settings` | Application preferences (`Light` / `Dark` / `System` theme, `Comfortable` / `Compact` density, reduced-motion override, auto-refresh polling toggle) and session/security disclosure. | Workspace UI (Implemented) |
+
+All Phase 06 command-center views consume verified Phases 01–05 backend APIs cleanly (`Phase 06` implemented) using identical [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) tokens without client-side policy engines or fabricated metrics.
 
 Local browser identity switching (when enabled in local demo mode) is explicitly labeled as a **local-demo-only synthetic fixture** (`X-GAR-Dev-Principal` / demo token mapped server-side in `app/api/auth.py`), never production authentication, and never sent inside normal request bodies. Development browser requests use Vite's same-origin proxy to FastAPI without wildcard credentialed CORS.
 
@@ -91,8 +96,12 @@ Do not add feature-local Button/Card/Input systems, substitute arbitrary theme c
 - Status is conveyed through text/icon as well as any semantic styling.
 - Respect `prefers-reduced-motion`; do not use entrance sequences, animated diagrams, or infinite motion.
 - Text remains selectable and supports 200% zoom/reflow.
-- At 1050px tighten layout gaps; at 760px stack content and replace sidebar with an accessible drawer; at 480px simplify tables/cards without losing required actions; avoid horizontal overflow at 320px.
-- Test reading order, focus, drawer operation, and approval controls without a pointer.
+- At 1050px tighten layout gaps; at 760px stack content and replace sidebar with an accessible drawer; at 480px simplify tables/cards without losing required actions; avoid horizontal overflow at 320px. Fluid `clamp()` spacing tokens auto-stabilize gutters and panel density smoothly between breakpoints.
+- Test reading order, focus, drawer operation, theme switching (`Light` and `Dark` WCAG AA contrast), and approval controls without a pointer.
+
+### 7.1 Client preferences safety rule
+
+Theme (`system`, `light`, `dark`), layout density (`comfortable`, `compact`), motion override, and auto-refresh toggles persist solely in browser `localStorage` as presentation preferences. They never alter server identity, role permissions, policy evaluation, or run state.
 
 ## 8. UI/UX acceptance checks
 

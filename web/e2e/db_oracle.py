@@ -7,6 +7,7 @@ import os
 import sys
 from datetime import datetime, timezone
 from typing import Any
+from urllib.parse import urlparse
 from uuid import uuid4
 
 from pydantic import SecretStr
@@ -41,10 +42,42 @@ def _require_disposable_dsn() -> str:
     dsn = os.environ.get("GAR_TEST_DATABASE_URL", "").strip()
     if not dsn:
         raise RuntimeError("GAR_TEST_DATABASE_URL must point to the disposable E2E database.")
+    parsed = urlparse(dsn)
+    host = (parsed.hostname or "").strip().lower()
+    db_name = parsed.path.lstrip("/").split("?")[0].strip().lower()
+    if not parsed.scheme or not host or not db_name:
+        raise RuntimeError("GAR_TEST_DATABASE_URL is malformed; expected postgresql+psycopg://.../<db_name>.")
+    if host not in {"127.0.0.1", "localhost", "::1"}:
+        raise RuntimeError(
+            f"Refusing to run E2E oracle against non-local host '{host}'. "
+            "Only local loopback (127.0.0.1, localhost, ::1) is permitted."
+        )
+    if db_name in {"gar", "postgres", "template0", "template1"} or not db_name.endswith("_test"):
+        raise RuntimeError(
+            f"Refusing to run E2E oracle against non-test database '{db_name}'. "
+            "Use an isolated *_test database such as gar_e2e_test."
+        )
     return dsn
 
 
+def _verify_disposable_db_identity_readonly(dsn: str) -> None:
+    import psycopg
+
+    expected_db = urlparse(dsn).path.lstrip("/").split("?")[0].strip().lower()
+    raw_dsn = dsn.replace("postgresql+psycopg://", "postgresql://", 1)
+    with psycopg.connect(raw_dsn, connect_timeout=5) as conn:
+        conn.read_only = True
+        with conn.cursor() as cur:
+            cur.execute("SELECT current_database(), inet_server_addr()::text")
+            row = cur.fetchone()
+    if row is None or str(row[0]).strip().lower() != expected_db:
+        raise RuntimeError(
+            f"Database identity check failed: expected '{expected_db}', got '{row[0] if row else None}'."
+        )
+
+
 def _cmd_reset_seed(dsn: str) -> dict[str, Any]:
+    _verify_disposable_db_identity_readonly(dsn)
     settings = _E2ESettings(
         environment="test",
         database_url=SecretStr(dsn),

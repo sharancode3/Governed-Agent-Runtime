@@ -1,7 +1,7 @@
 # Product and Backend Workflows
 
-**Status:** Draft — target behavior  
-**Version:** 0.5
+**Status:** Reconciled workflows (`0.10.0` runtime flows implemented; Sections 9–11 Case 1 command-center flows planned)  
+**Version:** 0.6
 
 ## 1. Primary task workflow
 
@@ -146,4 +146,24 @@ flowchart LR
 5. Record the active policy version with every decision.
 6. Revalidate pending approvals at execution; policy change can invalidate them.
 7. Preserve prior policy bundle/reference for historical decisions; never rewrite past evidence.
+
+## 9. Fleet inventory, risk classification & onboarding workflow (Phase 01 Implemented)
+
+1. Import (`POST /v1/inventory/import`) or deterministically seed (`python -m app.demo seed`) 500 synthetic heterogeneous catalog entries across 6 enterprise domains (`is_synthetic=true`; non-synthetic or live-discovery claims are rejected). Unknown `owner`, `provider`, `model_name`, or privilege fields stay explicitly `"UNKNOWN"` and are never guessed from text.
+2. Evaluate deterministic 3-tier risk classification (`LOW`, `MEDIUM`, `HIGH_CRITICAL`, `risk-rubric-v1` over `business_criticality`, `data_sensitivity`, `permissions`, `external_exposure`, `side_effect_impact`) and independent 8-dimension guardrail posture (`gar-guardrail-posture-v1`: `VERIFIED`, `NOT_VERIFIED`, `UNKNOWN`, `STALE`, `NOT_APPLICABLE` with `24h`/`72h`/`168h` tier freshness TTL and `grants_runtime_permission=false`). Missing or stale evidence never classifies `LOW` (`1` `UNVERIFIED_*` -> `MEDIUM` floor; `>=2` unknowns or `STALE_GUARDRAIL_POSTURE` escalates/blocks onboarding), and self-declared imported posture stays `NOT_VERIFIED` (`IMPORT_DECLARATION_UNVERIFIED`).
+3. Attempts to invoke `POST /v1/runs` with a cataloged un-onboarded `asset_id` fail closed (`404 AGENT_PROFILE_NOT_FOUND`) before any model work.
+4. Onboarding (`ASSESSED -> ONBOARDED -> ACTIVE` via `/v1/inventory/agents/{asset_id}/lifecycle`) is blocked while critical evidence remains `UNKNOWN` and requires an active, enabled `runtime_profile_id` in `agent_registry`.
+
+## 10. Incident detection, containment, failover & rollback workflow (Implemented Phase 04)
+
+1. Deterministic signals (`gar-detect-v1.0` sweep or manual report: repeated dependency failures, OPA/model outage, `OUTCOME_UNKNOWN`/`NEEDS_OPERATOR` spike, latency/budget/quality threshold breach) open or deduplicate (`dedup_key`) an `Incident` in `DETECTED` with correlated trace/action references.
+2. Operator triage transitions `DETECTED -> TRIAGED`; containment (`contain_incident`) supports `dry_run=true` impact preview and idempotent `CONTAINED` execution (`SUSPEND_PROFILE`, `REVOKE_PROFILE`, `PAUSE_DEPENDENCY`, `REQUEST_HUMAN_TAKEOVER`, `OPEN_RECOVERY_TASK`) blocking new runs via `profile_suspensions` without altering pinned runs.
+3. Dependency outages trigger bounded `CircuitBreakerRegistry` (`CLOSED -> OPEN -> HALF_OPEN` single-flight probes via consecutive failure count + cooldown seconds per isolated dependency; fail-closed on `opa_pdp` and `model_primary` without opening unrelated dependencies); synthetic `region_primary` failover routes via `select_compatible_fallback` where permitted by risk tier (`HIGH_CRITICAL` mandates `SAFE_STOP_HUMAN_TAKEOVER` unless downgraded with explicit approval; dual-region or adapter exhaustion enters `SAFE_STOP_HUMAN_TAKEOVER`) and never bypasses OPA or broadens registered `capabilities`. Detection rules (`DEFAULT_DETECTION_THRESHOLDS`) are provisional prototype defaults rather than production SLAs.
+4. Rollback (`POST /v1/admin/agents/{profile_id}/rollback`) reactivates a prior validated `SUPERSEDED` immutable `agent_registry` version without mutating historical run provenance. Resolution (`RESOLVED`) requires prior `TRIAGED`/`CONTAINED` state, non-empty `resolution_summary`, `closure_reason`, and `evidence_refs`, and rejects (`409 CONFLICT`) while any linked `OUTCOME_UNKNOWN`/`NEEDS_OPERATOR` action remains unresolved.
+
+## 11. Sampled online evaluation & assessment report workflow (Implemented Phase 03)
+
+1. Completed runs undergo deterministic risk-tier sampling (`LOW: 5%`, `MEDIUM: 20%`, `HIGH_CRITICAL: 50%`) when `opt_in_eligible=true`; raw prompt text is scrubbed and hashed before entering `online_eval_samples`.
+2. Deterministic policy/state metrics stay separate from post-run advisory checks: `ReferenceRuleTextGrader` (`gar-rule-consistency-check-v2`) evaluates structural capability scope & `claim_state_mismatch` (`rule_consistency_passed`) while leaving semantic groundedness, semantic relevance, and hallucination explicitly `null` (`NOT_MEASURED`) unless a reference-grounded semantic judge runs; legacy pre-Stage-01 constant rows stay quarantined from calibrated means, and disagreements, high-critical runs, user flags, and `GRADER_UNAVAILABLE` states route automatically to `HumanReviewDecision.PENDING` under `gar-human-review-rubric-v1`.
+3. Operators/approvers generate snapshot-traceable persisted **Agent Assessment Reports** (`/v1/reports/agents/{profile_id}/assessment`) recording `generator_version`, `source_git_sha`, `source_git_dirty`, `eval_run_id`, exact included/excluded offline IDs + separate `S21` `pass^k`, separated online rule-consistency vs. `NOT_MEASURED` semantic metrics, telemetry/recovery coverage, `provider_cost_usd: null`, and explicit unknowns.
 

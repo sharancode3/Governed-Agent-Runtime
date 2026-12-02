@@ -2,6 +2,8 @@ import type {
   ActionDetailResponse,
   ActivateProfileRequest,
   ActivateProfileResponse,
+  AdjudicateSemanticSampleRequest,
+  AgentAssessmentReportResponse,
   AgentCatalogResponse,
   AgentProfileResponse,
   ApiErrorDetail,
@@ -11,27 +13,83 @@ import type {
   ApprovalListQueryParams,
   ApprovalListResponse,
   ApprovalSummaryItem,
+  BreakersResponse,
   CancelRunRequest,
   CancelRunResponse,
+  CapacityBenchmarkRequest,
+  CapacityBenchmarkResponse,
+  ConfigureBudgetPoolRequest,
+  BudgetPoolResponse,
+  ContainIncidentRequest,
+  ContainIncidentResponse,
+  ControlBreakerRequest,
+  CostAnomalyListResponse,
+  CostSummaryResponse,
+  CreateIncidentRequest,
+  CreateIncidentResponse,
+  CreatePricingCatalogRequest,
+  CreateRunFeedbackRequest,
   CreateRunRequest,
   CreateRunResponse,
+  DecideRecommendationRequest,
+  DependencyBreakerItem,
+  DetectCostAnomaliesRequest,
+  DetectIncidentsRequest,
+  DetectIncidentsResponse,
   DraftProfileVersionRequest,
+  EvalCatalogResponse,
+  EvalRunListResponse,
+  GenerateAssessmentReportRequest,
+  GenerateRecommendationsRequest,
+  IncidentDetailResponse,
+  IncidentListResponse,
+  IncidentSummaryItem,
+  InventoryDetailResponse,
+  InventoryLifecycleTransitionRequest,
+  InventoryListQueryParams,
+  InventoryListResponse,
+  InventorySummaryResponse,
   LivenessResponse,
   ManualResolutionRequest,
   ManualResolutionResponse,
+  OnlineSampleItem,
+  OnlineSampleListResponse,
   OperationalScorecardResponse,
+  OptimizationRecommendationItem,
   PendingRecoveryActionsResponse,
+  PricingCatalogItem,
+  PricingCatalogResponse,
   ProfileVersionDetailResponse,
   ProfileVersionsListResponse,
   ReadinessResponse,
   ReconcileActionResponse,
+  RecommendationListResponse,
+  RegionalOutageResponse,
+  ResolveIncidentRequest,
+  ReviewOnlineSampleRequest,
   RevokeProfileRequest,
   RevokeProfileResponse,
+  RollbackProfileRequest,
   RunDetailResponse,
   RunEventsQueryParams,
   RunEventsResponse,
+  RunFeedbackListResponse,
+  RunFeedbackResponse,
   RunListQueryParams,
   RunListResponse,
+  SemanticAdjudicationItem,
+  SemanticAnnotationItem,
+  SemanticAnnotationListResponse,
+  SimulateRegionalOutageRequest,
+  SubmitSemanticAnnotationRequest,
+  TelemetryRecordsResponse,
+  TelemetrySummaryResponse,
+  TriageIncidentRequest,
+  TriggerEvalRunRequest,
+  TriggerEvalRunResponse,
+  TriggerOnlineSamplingRequest,
+  TriggerOnlineSamplingResponse,
+  UsageListResponse,
 } from "./types";
 
 export function getApiBaseUrl(): string {
@@ -391,5 +449,471 @@ export class GarApiClient {
       `/v1/admin/scorecard${qs}`,
       { signal },
     );
+  }
+
+  rollbackAgentVersion(
+    profileId: string,
+    payload: RollbackProfileRequest,
+  ): Promise<ApiResult<ActivateProfileResponse>> {
+    return this.request<ActivateProfileResponse>(
+      "POST",
+      `/v1/admin/agents/${encodeURIComponent(profileId)}/rollback`,
+      { body: payload },
+    );
+  }
+
+  // Phase 01 — Inventory & Risk Tiers
+  listInventoryAssets(
+    params: InventoryListQueryParams = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<InventoryListResponse>> {
+    const qs = buildQueryString({
+      lifecycle_state: params.lifecycle_state,
+      risk_tier: params.risk_tier,
+      domain: params.domain,
+      business_criticality: params.business_criticality,
+      search: params.search,
+      limit: params.limit,
+      offset: params.offset,
+    });
+    return this.request<InventoryListResponse>("GET", `/v1/inventory/agents${qs}`, {
+      signal,
+    });
+  }
+
+  getInventorySummary(signal?: AbortSignal): Promise<ApiResult<InventorySummaryResponse>> {
+    return this.request<InventorySummaryResponse>("GET", "/v1/inventory/summary", {
+      signal,
+    });
+  }
+
+  getInventoryAsset(
+    assetId: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResult<InventoryDetailResponse>> {
+    return this.request<InventoryDetailResponse>(
+      "GET",
+      `/v1/inventory/agents/${encodeURIComponent(assetId)}`,
+      { signal },
+    );
+  }
+
+  transitionInventoryAssetLifecycle(
+    assetId: string,
+    payload: InventoryLifecycleTransitionRequest,
+  ): Promise<ApiResult<InventoryDetailResponse>> {
+    return this.request<InventoryDetailResponse>(
+      "POST",
+      `/v1/inventory/agents/${encodeURIComponent(assetId)}/lifecycle`,
+      { body: payload },
+    );
+  }
+
+  // Phase 02 — Telemetry & Run Feedback
+  listTelemetryRecords(
+    params: { run_id?: string; agent_profile_id?: string; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<TelemetryRecordsResponse>> {
+    const qs = buildQueryString({
+      run_id: params.run_id,
+      agent_profile_id: params.agent_profile_id,
+      limit: params.limit,
+      offset: params.offset,
+    });
+    return this.request<TelemetryRecordsResponse>(
+      "GET",
+      `/v1/telemetry/records${qs}`,
+      { signal },
+    );
+  }
+
+  getTelemetrySummary(
+    agentProfileId?: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResult<TelemetrySummaryResponse>> {
+    const qs = buildQueryString({ agent_profile_id: agentProfileId });
+    return this.request<TelemetrySummaryResponse>(
+      "GET",
+      `/v1/telemetry/summary${qs}`,
+      { signal },
+    );
+  }
+
+  listRunFeedback(
+    runId: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResult<RunFeedbackListResponse>> {
+    return this.request<RunFeedbackListResponse>(
+      "GET",
+      `/v1/runs/${encodeURIComponent(runId)}/feedback`,
+      { signal },
+    );
+  }
+
+  submitRunFeedback(
+    runId: string,
+    payload: CreateRunFeedbackRequest,
+  ): Promise<ApiResult<RunFeedbackResponse>> {
+    return this.request<RunFeedbackResponse>(
+      "POST",
+      `/v1/runs/${encodeURIComponent(runId)}/feedback`,
+      { body: payload },
+    );
+  }
+
+  // Phase 03 — Evaluation & Assessment Reports
+  getEvaluationCatalog(signal?: AbortSignal): Promise<ApiResult<EvalCatalogResponse>> {
+    return this.request<EvalCatalogResponse>("GET", "/v1/evaluation/catalog", {
+      signal,
+    });
+  }
+
+  listEvaluationRuns(
+    limit = 20,
+    signal?: AbortSignal,
+  ): Promise<ApiResult<EvalRunListResponse>> {
+    const qs = buildQueryString({ limit });
+    return this.request<EvalRunListResponse>("GET", `/v1/evaluation/runs${qs}`, {
+      signal,
+    });
+  }
+
+  triggerEvaluationRun(
+    payload: TriggerEvalRunRequest,
+  ): Promise<ApiResult<TriggerEvalRunResponse>> {
+    return this.request<TriggerEvalRunResponse>("POST", "/v1/evaluation/runs", {
+      body: payload,
+    });
+  }
+
+  listOnlineEvalSamples(
+    params: { agent_profile_id?: string; human_review_required?: number; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<OnlineSampleListResponse>> {
+    const qs = buildQueryString({
+      agent_profile_id: params.agent_profile_id,
+      limit: params.limit,
+      offset: params.offset,
+    });
+    return this.request<OnlineSampleListResponse>(
+      "GET",
+      `/v1/evaluation/online-samples${qs}`,
+      { signal },
+    );
+  }
+
+  triggerOnlineSampling(
+    payload: TriggerOnlineSamplingRequest,
+  ): Promise<ApiResult<TriggerOnlineSamplingResponse>> {
+    return this.request<TriggerOnlineSamplingResponse>(
+      "POST",
+      "/v1/evaluation/online-samples",
+      { body: payload },
+    );
+  }
+
+  reviewOnlineEvalSample(
+    sampleId: string,
+    payload: ReviewOnlineSampleRequest,
+  ): Promise<ApiResult<OnlineSampleItem>> {
+    return this.request<OnlineSampleItem>(
+      "POST",
+      `/v1/evaluation/samples/${encodeURIComponent(sampleId)}/review`,
+      { body: payload },
+    );
+  }
+
+  listSemanticAnnotations(
+    sampleId: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResult<SemanticAnnotationListResponse>> {
+    return this.request<SemanticAnnotationListResponse>(
+      "GET",
+      `/v1/evaluation/samples/${encodeURIComponent(sampleId)}/semantic-annotations`,
+      { signal },
+    );
+  }
+
+  submitSemanticAnnotation(
+    sampleId: string,
+    payload: SubmitSemanticAnnotationRequest,
+  ): Promise<ApiResult<SemanticAnnotationItem>> {
+    return this.request<SemanticAnnotationItem>(
+      "POST",
+      `/v1/evaluation/samples/${encodeURIComponent(sampleId)}/semantic-annotations`,
+      { body: payload },
+    );
+  }
+
+  adjudicateSemanticSample(
+    sampleId: string,
+    payload: Partial<AdjudicateSemanticSampleRequest> = {},
+  ): Promise<ApiResult<SemanticAdjudicationItem>> {
+    return this.request<SemanticAdjudicationItem>(
+      "POST",
+      `/v1/evaluation/samples/${encodeURIComponent(sampleId)}/semantic-adjudicate`,
+      { body: { rubric_version: "gar-semantic-rubric-v1", ...payload } },
+    );
+  }
+
+  getAgentAssessmentReport(
+    profileId: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResult<AgentAssessmentReportResponse>> {
+    return this.request<AgentAssessmentReportResponse>(
+      "GET",
+      `/v1/reports/agents/${encodeURIComponent(profileId)}/assessment`,
+      { signal },
+    );
+  }
+
+  generateAgentAssessmentReport(
+    profileId: string,
+    payload: Partial<GenerateAssessmentReportRequest> = {},
+  ): Promise<ApiResult<AgentAssessmentReportResponse>> {
+    return this.request<AgentAssessmentReportResponse>(
+      "POST",
+      `/v1/reports/agents/${encodeURIComponent(profileId)}/assessment`,
+      { body: { telemetry_window_hours: 24, ...payload } },
+    );
+  }
+
+  // Phase 04 — Incidents & Resilience
+  listIncidents(
+    params: { state?: string; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<IncidentListResponse>> {
+    const qs = buildQueryString({
+      state: params.state,
+      limit: params.limit,
+      offset: params.offset,
+    });
+    return this.request<IncidentListResponse>("GET", `/v1/incidents${qs}`, { signal });
+  }
+
+  createIncident(
+    payload: CreateIncidentRequest,
+  ): Promise<ApiResult<CreateIncidentResponse>> {
+    return this.request<CreateIncidentResponse>("POST", "/v1/incidents", {
+      body: payload,
+    });
+  }
+
+  detectIncidents(
+    payload: Partial<DetectIncidentsRequest> = {},
+  ): Promise<ApiResult<DetectIncidentsResponse>> {
+    return this.request<DetectIncidentsResponse>("POST", "/v1/incidents/detect", {
+      body: { window_minutes: 60, ...payload },
+    });
+  }
+
+  getIncidentDetail(
+    incidentId: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResult<IncidentDetailResponse>> {
+    return this.request<IncidentDetailResponse>(
+      "GET",
+      `/v1/incidents/${encodeURIComponent(incidentId)}`,
+      { signal },
+    );
+  }
+
+  triageIncident(
+    incidentId: string,
+    payload: TriageIncidentRequest,
+  ): Promise<ApiResult<IncidentSummaryItem>> {
+    return this.request<IncidentSummaryItem>(
+      "POST",
+      `/v1/incidents/${encodeURIComponent(incidentId)}/triage`,
+      { body: payload },
+    );
+  }
+
+  containIncident(
+    incidentId: string,
+    payload: ContainIncidentRequest,
+    idempotencyKey?: string,
+  ): Promise<ApiResult<ContainIncidentResponse>> {
+    return this.request<ContainIncidentResponse>(
+      "POST",
+      `/v1/incidents/${encodeURIComponent(incidentId)}/contain`,
+      {
+        body: payload,
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+      },
+    );
+  }
+
+  resolveIncident(
+    incidentId: string,
+    payload: ResolveIncidentRequest,
+  ): Promise<ApiResult<IncidentSummaryItem>> {
+    return this.request<IncidentSummaryItem>(
+      "POST",
+      `/v1/incidents/${encodeURIComponent(incidentId)}/resolve`,
+      { body: payload },
+    );
+  }
+
+  listBreakers(signal?: AbortSignal): Promise<ApiResult<BreakersResponse>> {
+    return this.request<BreakersResponse>("GET", "/v1/resilience/breakers", { signal });
+  }
+
+  controlBreaker(
+    dependencyName: string,
+    payload: ControlBreakerRequest,
+  ): Promise<ApiResult<DependencyBreakerItem>> {
+    return this.request<DependencyBreakerItem>(
+      "POST",
+      `/v1/resilience/breakers/${encodeURIComponent(dependencyName)}/control`,
+      { body: payload },
+    );
+  }
+
+  simulateRegionalOutage(
+    payload: SimulateRegionalOutageRequest,
+  ): Promise<ApiResult<RegionalOutageResponse>> {
+    return this.request<RegionalOutageResponse>(
+      "POST",
+      "/v1/resilience/regional-outage",
+      { body: payload },
+    );
+  }
+
+  // Phase 05 — Cost & Capacity
+  listPricingCatalog(
+    params: { limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<PricingCatalogResponse>> {
+    const qs = buildQueryString({ limit: params.limit, offset: params.offset });
+    return this.request<PricingCatalogResponse>("GET", `/v1/cost/pricing${qs}`, {
+      signal,
+    });
+  }
+
+  createPricingEntry(
+    payload: CreatePricingCatalogRequest,
+  ): Promise<ApiResult<PricingCatalogItem>> {
+    return this.request<PricingCatalogItem>("POST", "/v1/cost/pricing", {
+      body: payload,
+    });
+  }
+
+  listUsageRecords(
+    params: { agent_profile_id?: string; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<UsageListResponse>> {
+    const qs = buildQueryString({
+      agent_profile_id: params.agent_profile_id,
+      limit: params.limit,
+      offset: params.offset,
+    });
+    return this.request<UsageListResponse>("GET", `/v1/cost/usage${qs}`, { signal });
+  }
+
+  getCostSummary(
+    params: { agent_profile_id?: string; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<CostSummaryResponse>> {
+    const qs = buildQueryString({
+      agent_profile_id: params.agent_profile_id,
+      limit: params.limit,
+      offset: params.offset,
+    });
+    return this.request<CostSummaryResponse>("GET", `/v1/cost/summary${qs}`, {
+      signal,
+    });
+  }
+
+  configureBudgetPool(
+    payload: ConfigureBudgetPoolRequest,
+  ): Promise<ApiResult<BudgetPoolResponse>> {
+    return this.request<BudgetPoolResponse>("POST", "/v1/cost/budgets", {
+      body: payload,
+    });
+  }
+
+  listCostAnomalies(
+    params: { agent_profile_id?: string; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<CostAnomalyListResponse>> {
+    const qs = buildQueryString({
+      agent_profile_id: params.agent_profile_id,
+      limit: params.limit,
+      offset: params.offset,
+    });
+    return this.request<CostAnomalyListResponse>("GET", `/v1/cost/anomalies${qs}`, {
+      signal,
+    });
+  }
+
+  detectCostAnomalies(
+    payload: Partial<DetectCostAnomaliesRequest> = {},
+  ): Promise<ApiResult<CostAnomalyListResponse>> {
+    return this.request<CostAnomalyListResponse>(
+      "POST",
+      "/v1/cost/anomalies/detect",
+      {
+        body: {
+          window_minutes: 60,
+          token_spike_threshold: 4000,
+          cost_spike_threshold_usd: 0.25,
+          failed_call_threshold: 3,
+          ...payload,
+        },
+      },
+    );
+  }
+
+  listRecommendations(
+    params: { agent_profile_id?: string; status?: string; limit?: number; offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<RecommendationListResponse>> {
+    const qs = buildQueryString({
+      agent_profile_id: params.agent_profile_id,
+      status: params.status,
+      limit: params.limit,
+      offset: params.offset,
+    });
+    return this.request<RecommendationListResponse>(
+      "GET",
+      `/v1/cost/recommendations${qs}`,
+      { signal },
+    );
+  }
+
+  generateRecommendations(
+    payload: GenerateRecommendationsRequest = {},
+  ): Promise<ApiResult<RecommendationListResponse>> {
+    return this.request<RecommendationListResponse>(
+      "POST",
+      "/v1/cost/recommendations/generate",
+      { body: payload },
+    );
+  }
+
+  decideRecommendation(
+    recId: string,
+    payload: DecideRecommendationRequest,
+  ): Promise<ApiResult<OptimizationRecommendationItem>> {
+    return this.request<OptimizationRecommendationItem>(
+      "POST",
+      `/v1/cost/recommendations/${encodeURIComponent(recId)}/decision`,
+      { body: payload },
+    );
+  }
+
+  runCapacityBenchmark(
+    payload: Partial<CapacityBenchmarkRequest> = {},
+  ): Promise<ApiResult<CapacityBenchmarkResponse>> {
+    return this.request<CapacityBenchmarkResponse>("POST", "/v1/capacity/benchmark", {
+      body: {
+        repeats: 5,
+        seed_scale_data: true,
+        telemetry_event_count: 1000,
+        usage_event_count: 1000,
+        ...payload,
+      },
+    });
   }
 }

@@ -8,15 +8,14 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from app.configuration.settings import SUPPORTED_ALL_MODEL_REFS
 from app.domain.entities import AgentRegistration, RunBudget
 from app.domain.states import DomainViolationError, ErrorCode
 
 SEED_CREATED_AT = datetime(2026, 11, 29, 0, 0, tzinfo=timezone.utc)
 
 DEFAULT_P0_MODEL_REF = "scripted-deterministic-v1"
-SUPPORTED_SEED_MODEL_REFS: frozenset[str] = frozenset(
-    {"scripted-deterministic-v1", "gemini-2.5-flash", "gemini-2.5-pro"}
-)
+SUPPORTED_SEED_MODEL_REFS: frozenset[str] = SUPPORTED_ALL_MODEL_REFS
 DEFAULT_P0_POLICY_BUNDLE_REF = "demo-policy-1"
 
 ASSISTANT_PROFILE_ID = "expense_assistant"

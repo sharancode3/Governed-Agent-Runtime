@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2128" height="852" viewBox="0 0 1064 426" role="img" aria-labelledby="diagram-title diagram-desc">
   <title id="diagram-title">Governed Agent Runtime application architecture</title>
-  <desc id="diagram-desc">Exact wide architecture diagram of the implemented GAR backend, planned web UI, governed action path, approval decisions, recovery, PostgreSQL, and telemetry.</desc>
+  <desc id="diagram-desc">Wide architecture diagram of the implemented GAR backend, implemented React/Vite Command-Center UI, governed action path, approval decisions, recovery, PostgreSQL, and telemetry.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#25364a"/></marker>
     <marker id="arrow-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b42318"/></marker>
@@ -38,9 +38,9 @@
   <text class="t" x="46" y="168" text-anchor="middle" font-weight="700">Approver</text>
   <rect class="actor" x="8" y="203" width="76" height="42" rx="6"/>
   <text class="t" x="46" y="228" text-anchor="middle" font-weight="700">Operator</text>
-  <rect class="planned" x="96" y="138" width="66" height="52" rx="6"/>
-  <text class="t" x="129" y="158" text-anchor="middle" font-weight="700">Web UI</text>
-  <text class="s" x="129" y="173" text-anchor="middle">planned</text>
+  <rect class="api" x="96" y="138" width="66" height="52" rx="6"/>
+  <text class="t" x="129" y="156" text-anchor="middle" font-weight="700">React + Vite</text>
+  <text class="s" x="129" y="171" text-anchor="middle">UI (local)</text>
 
   <!-- Implemented backend trust boundary -->
   <rect class="outer" x="169" y="37" width="887" height="306" rx="8"/>

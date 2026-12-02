@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from app.agents.model_adapter import SUPPORTED_MODEL_REFS, ModelCallError
+from app.cost.service import CostAndCapacityService
 from app.domain.entities import (
     Action,
     AuditEvent,
@@ -16,11 +17,18 @@ from app.domain.entities import (
 )
 from app.domain.ports import (
     AgentRegistryPort,
+    DependencyBreakerPort,
     ModelAdapterPort,
     TelemetryPort,
     WorkflowStorePort,
 )
-from app.domain.states import ActionState, DomainViolationError, ErrorCode, RunState
+from app.domain.states import (
+    ActionState,
+    DomainViolationError,
+    ErrorCode,
+    RunState,
+    TelemetryOutcomeCategory,
+)
 from app.policy.executor import ActionExecutor
 from app.policy.pep import PolicyEnforcementPoint
 
@@ -56,6 +64,8 @@ class RunOrchestrator:
         max_safe_tool_retries: int = 2,
         safe_retry_backoff_seconds: float = 0.05,
         telemetry: TelemetryPort | None = None,
+        breaker_registry: DependencyBreakerPort | None = None,
+        cost_service: CostAndCapacityService | None = None,
     ) -> None:
         self._registry = registry
         self._store = store
@@ -68,6 +78,41 @@ class RunOrchestrator:
         self._max_safe_tool_retries = max_safe_tool_retries
         self._safe_retry_backoff_seconds = safe_retry_backoff_seconds
         self._telemetry = telemetry
+        self._breaker_registry = breaker_registry
+        self._cost_service = cost_service
+
+    def _halt_limit_reached(
+        self,
+        *,
+        run: Run,
+        limit_reason: str,
+        limit_type: str,
+        now: datetime,
+        extra_details: dict[str, object] | None = None,
+    ) -> Run:
+        """Transition RUNNING run to LIMIT_REACHED with durable audit + telemetry without aborting persistence."""
+        latest = self._store.get_run(run.run_id) or run
+        if latest.state == RunState.RUNNING:
+            latest.transition_to(RunState.LIMIT_REACHED, now=now, limit_reason=limit_reason)
+            details: dict[str, object] = {"limit_type": limit_type, "limit_reason": limit_reason}
+            if extra_details:
+                details.update(extra_details)
+            evt = AuditEvent(
+                event_id=f"evt_{uuid4().hex[:16]}",
+                run_id=latest.run_id,
+                event_type="RUN_LIMIT_REACHED",
+                actor_type="system",
+                actor_id="BUDGET_GUARD",
+                timestamp=now,
+                correlation_id=latest.correlation_id,
+                build_version=self._build_version,
+                registry_version=latest.agent_profile_version,
+                policy_version=latest.policy_version,
+                details=details,
+            )
+            self._store.commit_transition_atomically(run=latest, event=evt)
+            self._record_telemetry(evt)
+        return latest
 
     def execute_run(
         self,
@@ -163,9 +208,61 @@ class RunOrchestrator:
         executed_actions: list[Action] = []
         last_assistant_message: str | None = None
         transient_failures = 0
+        run_pool_id: str | None = None
+        if self._cost_service is not None and (
+            pinned.budget.max_total_tokens is not None
+            or pinned.budget.max_estimated_cost_usd is not None
+        ):
+            run_pool_id = f"pool_run_{run.run_id}"
+            self._cost_service._store.upsert_budget_pool(
+                pool_id=run_pool_id,
+                tenant_id=run.tenant_id,
+                scope_type="RUN",
+                scope_id=run.run_id,
+                max_tokens=pinned.budget.max_total_tokens,
+                max_estimated_cost_usd=pinned.budget.max_estimated_cost_usd,
+                now=(now or datetime.now(timezone.utc)).astimezone(timezone.utc),
+            )
 
         while run.state == RunState.RUNNING:
             step_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+
+            # 0a. Pre-call elapsed-time hard boundary check.
+            if pinned.budget.max_elapsed_seconds is not None:
+                elapsed_sec = (step_now - run.created_at).total_seconds()
+                if elapsed_sec >= pinned.budget.max_elapsed_seconds:
+                    run = self._halt_limit_reached(
+                        run=run,
+                        limit_reason="ELAPSED_TIME_BUDGET_EXCEEDED",
+                        limit_type="elapsed_seconds",
+                        now=step_now,
+                        extra_details={
+                            "elapsed_seconds": round(elapsed_sec, 3),
+                            "max_elapsed_seconds": pinned.budget.max_elapsed_seconds,
+                        },
+                    )
+                    break
+
+            # 0b. Pre-call token/cost pool reservation BEFORE consuming a turn slot.
+            turn_res_id: str | None = None
+            if self._cost_service is not None and run_pool_id is not None:
+                req_tok = 1 if pinned.budget.max_total_tokens is not None else 0
+                _, res_obj, allowed_budget, budget_reason = self._cost_service.reserve_budget(
+                    pool_id=run_pool_id,
+                    run_id=run.run_id,
+                    tokens_requested=req_tok,
+                    cost_requested_usd=0.0,
+                    now=step_now,
+                )
+                if not allowed_budget:
+                    run = self._halt_limit_reached(
+                        run=run,
+                        limit_reason=budget_reason,
+                        limit_type="token_or_cost",
+                        now=step_now,
+                    )
+                    break
+                turn_res_id = res_obj.reservation_id if res_obj is not None else None
 
             # 1. Atomically reserve one model turn BEFORE calling provider.
             run, turn_reserved = self._store.reserve_model_turn_atomically(
@@ -174,9 +271,59 @@ class RunOrchestrator:
                 now=step_now,
             )
             if not turn_reserved:
+                if self._cost_service is not None and turn_res_id is not None:
+                    self._cost_service.settle_or_refund_budget(
+                        reservation_id=turn_res_id,
+                        actual_tokens=0,
+                        actual_cost_usd=0.0,
+                        refund=True,
+                        now=step_now,
+                    )
                 break
 
-            # 2. Invoke provider-neutral ModelAdapterPort (never dispatches tools directly).
+            # 2. Check model dependency circuit breaker BEFORE calling provider (never skips authz).
+            if self._breaker_registry is not None:
+                permitted, _, br_status = self._breaker_registry.before_call("model_primary")
+                if not permitted:
+                    if self._cost_service is not None and turn_res_id is not None:
+                        self._cost_service.settle_or_refund_budget(
+                            reservation_id=turn_res_id,
+                            actual_tokens=0,
+                            actual_cost_usd=0.0,
+                            refund=True,
+                            now=step_now,
+                        )
+                    halt_now = datetime.now(timezone.utc)
+                    latest = self._store.get_run(run.run_id) or run
+                    if latest.state == RunState.RUNNING:
+                        latest.transition_to(
+                            RunState.FAILED,
+                            now=halt_now,
+                            failure_code=ErrorCode.DEPENDENCY_NOT_READY,
+                        )
+                        halt_evt = AuditEvent(
+                            event_id=f"evt_{uuid4().hex[:16]}",
+                            run_id=latest.run_id,
+                            event_type="MODEL_BREAKER_OPEN_HALTED",
+                            actor_type="system",
+                            actor_id="CIRCUIT_BREAKER",
+                            timestamp=halt_now,
+                            correlation_id=latest.correlation_id,
+                            build_version=self._build_version,
+                            registry_version=latest.agent_profile_version,
+                            policy_version=latest.policy_version,
+                            details={
+                                "dependency_name": "model_primary",
+                                "state": br_status.state.value,
+                                "error_code": ErrorCode.DEPENDENCY_NOT_READY.value,
+                            },
+                        )
+                        self._store.commit_transition_atomically(run=latest, event=halt_evt)
+                        self._record_telemetry(halt_evt)
+                    run = latest
+                    break
+
+            # 3. Invoke provider-neutral ModelAdapterPort (never dispatches tools directly).
             try:
                 turn_result = self._model_adapter.propose_next(
                     run=run,
@@ -184,12 +331,37 @@ class RunOrchestrator:
                     allowed_tools=allowed_tools,
                 )
             except Exception as exc:
+                if self._cost_service is not None and turn_res_id is not None:
+                    self._cost_service.settle_or_refund_budget(
+                        reservation_id=turn_res_id,
+                        actual_tokens=0,
+                        actual_cost_usd=0.0,
+                        refund=True,
+                        now=datetime.now(timezone.utc),
+                    )
+                if self._cost_service is not None:
+                    self._cost_service.record_turn_usage(
+                        tenant_id=run.tenant_id,
+                        run_id=run.run_id,
+                        agent_profile_id=run.agent_profile_id,
+                        agent_profile_version=run.agent_profile_version,
+                        turn_number=run.consumed_model_turns,
+                        model_ref=effective_model_ref if isinstance(effective_model_ref, str) else pinned.model_ref,
+                        provider=getattr(self._model_adapter, "provider", None),
+                        measurement_source="UNMEASURED",
+                        outcome_category=TelemetryOutcomeCategory.DEPENDENCY_ERROR.value,
+                        event_time=datetime.now(timezone.utc),
+                    )
                 is_retryable = isinstance(exc, ModelCallError) and exc.retryable
                 err_code = (
                     exc.code
                     if isinstance(exc, DomainViolationError)
                     else ErrorCode.DEPENDENCY_NOT_READY
                 )
+                if self._breaker_registry is not None:
+                    self._breaker_registry.record_failure(
+                        "model_primary", error_code=err_code.value
+                    )
                 fail_now = datetime.now(timezone.utc)
                 if is_retryable and transient_failures < self._max_model_retries:
                     transient_failures += 1
@@ -242,10 +414,57 @@ class RunOrchestrator:
                 break
 
             transient_failures = 0
+            if self._breaker_registry is not None:
+                self._breaker_registry.record_success("model_primary")
             if turn_result.assistant_message is not None:
                 last_assistant_message = turn_result.assistant_message
 
             obs_now = datetime.now(timezone.utc)
+            post_limit_reason: str | None = None
+            if self._cost_service is not None:
+                usage_rec = self._cost_service.record_turn_usage(
+                    tenant_id=run.tenant_id,
+                    run_id=run.run_id,
+                    agent_profile_id=run.agent_profile_id,
+                    agent_profile_version=run.agent_profile_version,
+                    turn_number=run.consumed_model_turns,
+                    model_ref=(
+                        effective_model_ref
+                        if isinstance(effective_model_ref, str)
+                        else pinned.model_ref
+                    ),
+                    provider=getattr(self._model_adapter, "provider", None),
+                    measurement_source=turn_result.measurement_source,
+                    input_tokens=turn_result.input_tokens,
+                    output_tokens=turn_result.output_tokens,
+                    latency_ms=turn_result.latency_ms,
+                    provider_reported_cost_usd=turn_result.provider_cost_usd,
+                    outcome_category=TelemetryOutcomeCategory.SUCCEEDED.value,
+                    event_time=obs_now,
+                )
+                if turn_res_id is not None:
+                    settled_pool, _ = self._cost_service.settle_or_refund_budget(
+                        reservation_id=turn_res_id,
+                        actual_tokens=usage_rec.total_tokens or 0,
+                        actual_cost_usd=(
+                            usage_rec.provider_reported_cost_usd
+                            if usage_rec.provider_reported_cost_usd is not None
+                            else (usage_rec.estimated_cost_usd or 0.0)
+                        ),
+                        refund=False,
+                        now=obs_now,
+                    )
+                    if (
+                        settled_pool.max_tokens is not None
+                        and settled_pool.consumed_tokens > settled_pool.max_tokens
+                    ):
+                        post_limit_reason = "POST_CALL_TOKEN_BUDGET_EXCEEDED"
+                    elif (
+                        settled_pool.max_estimated_cost_usd is not None
+                        and settled_pool.consumed_cost_usd > settled_pool.max_estimated_cost_usd + 1e-12
+                    ):
+                        post_limit_reason = "POST_CALL_COST_BUDGET_EXCEEDED"
+
             turn_details: dict[str, object] = {
                 "turn_number": run.consumed_model_turns,
                 "proposal_count": len(turn_result.proposals),
@@ -272,6 +491,17 @@ class RunOrchestrator:
                 policy_version=run.policy_version,
                 details=turn_details,
             )
+
+            if post_limit_reason is not None:
+                self._store.append_audit_event(turn_evt)
+                self._record_telemetry(turn_evt)
+                run = self._halt_limit_reached(
+                    run=run,
+                    limit_reason=post_limit_reason,
+                    limit_type="token_or_cost",
+                    now=obs_now,
+                )
+                break
 
             # 3. Non-action response consumes turn only, not proposal budget, and finishes cleanly.
             if not turn_result.proposals:

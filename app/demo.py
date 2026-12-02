@@ -15,9 +15,11 @@ from fastapi.testclient import TestClient
 from app.agents import resolve_effective_model_ref
 from app.api.auth import list_fixture_principals
 from app.configuration.settings import Settings
+from app.inventory import SYNTHETIC_FLEET_DEFAULT_COUNT, build_synthetic_fleet_catalog
 from app.main import create_app, seed_fixture_principals
 from app.persistence import (
     PostgresAgentRegistry,
+    PostgresInventoryRepository,
     PostgresPersistenceRepository,
     apply_migrations,
     create_connection_pool,
@@ -58,6 +60,16 @@ def run_seed(settings: Settings) -> dict[str, Any]:
         seed_fixture_principals(store)
         expense_store = PostgresExpenseStore(pool)
         expense_store.seed_claims()
+        inventory_repo = PostgresInventoryRepository(pool)
+        seeded_inventory_inserted = inventory_repo.seed_inventory_assets(
+            build_synthetic_fleet_catalog(
+                total_assets=SYNTHETIC_FLEET_DEFAULT_COUNT,
+                onboarded_model_ref=effective_model_ref,
+            ),
+            actor_id="SYSTEM_SEED",
+            correlation_id="seed_inventory_v1",
+        )
+        inventory_summary = inventory_repo.summarize_inventory(tenant_id="tenant_demo")
         fixture_principals = list_fixture_principals()
         profiles = registry.list_accessible_profiles(fixture_principals[0])
         return {
@@ -66,6 +78,8 @@ def run_seed(settings: Settings) -> dict[str, Any]:
             "configured_model_ref": effective_model_ref,
             "seeded_profiles": [f"{p.profile_id}@v{p.profile_version}" for p in profiles],
             "active_profile_models": {p.profile_id: p.model_ref for p in profiles},
+            "seeded_inventory_inserted": seeded_inventory_inserted,
+            "seeded_inventory_total": inventory_summary["total_assets"],
         }
     finally:
         pool.close()

@@ -78,10 +78,14 @@ function callDbOracle<T>(command: string, payload?: Record<string, unknown>): T 
   return JSON.parse(stdout.trim()) as T;
 }
 
-function attachBrowserDiagnostics(page: Page, options: { allow403Console?: boolean } = {}) {
+function attachBrowserDiagnostics(
+  page: Page,
+  options: { allow403Console?: boolean } = {},
+) {
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
   const httpServerErrors: string[] = [];
+  let expected409Remaining = 0;
 
   page.on("pageerror", (err) => {
     pageErrors.push(err.message);
@@ -94,6 +98,10 @@ function attachBrowserDiagnostics(page: Page, options: { allow403Console?: boole
     if (options.allow403Console && text.includes("status of 403")) {
       return;
     }
+    if (expected409Remaining > 0 && text.includes("status of 409")) {
+      expected409Remaining -= 1;
+      return;
+    }
     consoleErrors.push(text);
   });
   page.on("response", (res) => {
@@ -103,16 +111,23 @@ function attachBrowserDiagnostics(page: Page, options: { allow403Console?: boole
   });
 
   return {
+    expectNext409() {
+      expected409Remaining += 1;
+    },
     assertClean() {
       expect(pageErrors, `Uncaught page errors: ${pageErrors.join("; ")}`).toEqual([]);
       expect(consoleErrors, `Browser console errors: ${consoleErrors.join("; ")}`).toEqual([]);
       expect(httpServerErrors, `HTTP 5xx responses: ${httpServerErrors.join("; ")}`).toEqual([]);
+      expect(expected409Remaining, "Expected 409 response was not observed").toBe(0);
     },
   };
 }
 
-async function selectDemoPersona(page: Page, principalId: "emp_101" | "emp_202" | "mgr_901" | "ops_001") {
-  const selector = page.getByLabel("Demo principal");
+async function selectDemoPersona(
+  page: Page,
+  principalId: "emp_101" | "emp_202" | "mgr_901" | "ops_001" | "ops_002",
+) {
+  const selector = page.getByLabel("Active persona");
   await expect(selector).toBeVisible();
   await selector.selectOption(principalId);
   await expect(selector).toHaveValue(principalId);
@@ -129,7 +144,7 @@ test.describe("Phase 7 GAR End-to-End Scenarios (Scripted + Live OPA + Disposabl
     const diag = attachBrowserDiagnostics(page);
 
     await page.goto("/runs");
-    await expect(page.getByText("Demo identity (local only)")).toBeVisible();
+    await expect(page.getByLabel("Active persona")).toBeVisible();
     await selectDemoPersona(page, "emp_101");
 
     await page.getByLabel("Agent profile", { exact: true }).selectOption("expense_reader");
@@ -193,6 +208,7 @@ test.describe("Phase 7 GAR End-to-End Scenarios (Scripted + Live OPA + Disposabl
     // Switch persona to distinct approver mgr_901
     await selectDemoPersona(page, "mgr_901");
     await page.getByRole("link", { name: "Approvals" }).click();
+    await expect(page).toHaveURL(/\/approvals$/);
     await expect(page.getByText(approvalId)).toBeVisible();
 
     await page.getByRole("link", { name: "Inspect exact action" }).first().click();
@@ -329,8 +345,8 @@ test.describe("Phase 7 GAR End-to-End Scenarios (Scripted + Live OPA + Disposabl
     await selectDemoPersona(page, "ops_001");
 
     await page.getByRole("link", { name: "Agents" }).click();
-    await expect(page.getByRole("link", { name: "expense_assistant" })).toBeVisible();
-    await page.getByRole("link", { name: "expense_assistant" }).click();
+    await expect(page.getByRole("link", { name: "Expense Assistant" })).toBeVisible();
+    await page.getByRole("link", { name: "Expense Assistant" }).click();
 
     await expect(page.getByText("Immutable profile versions")).toBeVisible();
     await page.getByRole("checkbox", { name: "expense.create_draft" }).check();
@@ -472,6 +488,124 @@ test.describe("Phase 7 GAR End-to-End Scenarios (Scripted + Live OPA + Disposabl
     expect(postOracle.total_claims).toBe(3);
     expect(postOracle.profile_versions).toHaveLength(1);
     expect(postOracle.profile_versions?.[0]?.is_active).toBe(true);
+
+    diag.assertClean();
+  });
+
+  test("8. Root redirect, inventory/incident details, semantic rubric panel, cost page, and unknown route fallback", async ({
+    page,
+  }) => {
+    const diag = attachBrowserDiagnostics(page);
+
+    // 1. Root `/` redirects to `/overview`
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/overview$/);
+    await selectDemoPersona(page, "ops_001");
+
+    // 2. Inventory detail route
+    await page.goto("/inventory/inv_gar_expense_assistant");
+    await expect(page.getByText(/inv_gar_expense_assistant/i).first()).toBeVisible();
+
+    // 3. Evaluation page + Semantic Rubric Protocol panel after sampling a run
+    const runRes = await page.request.post("/v1/runs", {
+      headers: { "X-GAR-Dev-Principal": "emp_101", "Idempotency-Key": "e2e-p5-sem-1" },
+      data: { agent_profile_id: "expense_assistant", task: "Read claims" },
+    });
+    expect(runRes.status()).toBe(201);
+    const runJson = (await runRes.json()) as { run_id: string };
+    await page.request.post("/v1/evaluation/online-samples", {
+      headers: { "X-GAR-Dev-Principal": "ops_001" },
+      data: { run_id: runJson.run_id, opt_in_eligible: true, force_sample: true },
+    });
+    await page.goto("/evaluation");
+    await expect(
+      page.getByText(/Semantic Rubric Protocol \(gar-semantic-rubric-v1/i),
+    ).toBeVisible();
+    await page.getByRole("button", { name: /Submit blinded score/i }).click();
+    await expect(page.getByText(/Reviewers:\s*1\/2/i)).toBeVisible();
+    await expect(page.getByText(/BLINDED \(<2\)/i)).toBeVisible();
+
+    // Switch to 2nd independent reviewer (mgr_901): verify blinding before submitting, then unblinding + self-adjudication 409 block
+    await selectDemoPersona(page, "mgr_901");
+    await page.goto("/evaluation");
+    await expect(page.getByText(/BLINDED \(<2\)/i)).toBeVisible();
+    await page.getByRole("button", { name: /Submit blinded score/i }).click();
+    await expect(page.getByText(/Reviewers:\s*2\/2/i)).toBeVisible();
+    await expect(page.getByText(/UNBLINDED \(>=2\)/i)).toBeVisible();
+
+    await page
+      .getByLabel(/Adjudication rationale \(3rd party\)/i)
+      .fill("Attempted self adjudication by reviewer 2");
+    diag.expectNext409();
+    const [selfAdjResp] = await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().includes("/semantic-adjudicate") && res.request().method() === "POST",
+      ),
+      page.getByRole("button", { name: /Adjudicate \(>=2 reviewers\)/i }).click(),
+    ]);
+    expect(selfAdjResp.status()).toBe(409);
+    await expect(page.getByText(/cannot self-adjudicate|third distinct authorized adjudicator/i)).toBeVisible();
+
+    // Switch to 3rd distinct authorized principal (ops_002) and complete full adjudication
+    await selectDemoPersona(page, "ops_002");
+    await page.goto("/evaluation");
+    await expect(page.getByText(/Test fixture \(excluded from report\)/i)).toBeVisible();
+
+    // Invalid/empty rationale must be rejected client-side without mutation
+    await page.getByLabel(/Adjudication rationale \(3rd party\)/i).fill(" ");
+    await page.getByRole("button", { name: /Adjudicate \(>=2 reviewers\)/i }).click();
+    await expect(page.getByText(/Adjudication rationale \(>= 3 characters\) is required/i)).toBeVisible();
+
+    // Valid 3rd-party adjudication succeeds and persists, while TEST_FIXTURE stays excluded from AssessmentReport
+    await page
+      .getByLabel(/Adjudication rationale \(3rd party\)/i)
+      .fill("Verified 3rd-party adjudication against deterministic oracle");
+    const [adjResp] = await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().includes("/semantic-adjudicate") && res.request().method() === "POST",
+      ),
+      page.getByRole("button", { name: /Adjudicate \(>=2 reviewers\)/i }).click(),
+    ]);
+    expect(adjResp.status()).toBe(200);
+    await expect(page.getByText(/Adjudicated:\s*G=75%\s*·\s*R=75%/i)).toBeVisible();
+
+    const reportRes = await page.request.get("/v1/reports/agents/expense_assistant/assessment", {
+      headers: { "X-GAR-Dev-Principal": "ops_001" },
+    });
+    expect(reportRes.status()).toBe(200);
+    const reportJson = (await reportRes.json()) as {
+      summary_payload: {
+        assessment_status: string;
+        online_sampled_lane_advisory: { semantic_graded_count: number };
+      };
+    };
+    expect(reportJson.summary_payload.online_sampled_lane_advisory.semantic_graded_count).toBe(0);
+
+    await selectDemoPersona(page, "ops_001");
+
+    // 4. Incident creation & `/incidents/:incidentId` detail route
+    const incRes = await page.request.post("/v1/incidents", {
+      headers: { "X-GAR-Dev-Principal": "ops_001" },
+      data: {
+        trigger_type: "OUTCOME_UNKNOWN_SPIKE",
+        title: "E2E Phase 5 drill incident",
+        severity: "HIGH",
+        severity_rationale: "Playwright Phase 5 incident detail verification",
+        affected_profile_ids: ["expense_assistant"],
+      },
+    });
+    expect(incRes.status()).toBe(201);
+    const incJson = (await incRes.json()) as { incident: { incident_id: string } };
+    await page.goto(`/incidents/${incJson.incident.incident_id}`);
+    await expect(page.getByText(/E2E Phase 5 drill incident/i).first()).toBeVisible();
+
+    // 5. Cost page
+    await page.goto("/operations/cost");
+    await expect(page.getByText(/Cost/i).first()).toBeVisible();
+
+    // 6. Unknown route fallback
+    await page.goto("/does-not-exist-phase5");
+    await expect(page.getByText(/not found|404|overview/i).first()).toBeVisible();
 
     diag.assertClean();
   });

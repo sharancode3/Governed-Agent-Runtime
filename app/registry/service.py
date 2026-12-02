@@ -295,6 +295,58 @@ class InMemoryAgentRegistry:
         self._lifecycle_events.append(event)
         return updated
 
+    def rollback_profile_version(
+        self,
+        *,
+        profile_id: str,
+        target_version: int,
+        actor_id: str,
+        eval_run_id: str,
+        rolled_back_at: datetime,
+        event: ProfileLifecycleEvent,
+    ) -> AgentRegistration:
+        """Reactivate a previously validated SUPERSEDED version without altering history."""
+        target = self._versions.get((profile_id, target_version))
+        if target is None:
+            raise DomainViolationError(
+                ErrorCode.AGENT_PROFILE_NOT_FOUND,
+                f"Profile '{profile_id}' version {target_version} was not found.",
+            )
+        if not target.enabled or target.lifecycle_state == ProfileLifecycleState.REVOKED:
+            raise DomainViolationError(
+                ErrorCode.AGENT_PROFILE_DISABLED,
+                f"Revoked profile version '{profile_id}' v{target_version} cannot be rolled back.",
+            )
+        if target.lifecycle_state != ProfileLifecycleState.SUPERSEDED:
+            raise DomainViolationError(
+                ErrorCode.CONFLICT,
+                (
+                    f"Profile version '{profile_id}' v{target_version} is "
+                    f"{target.lifecycle_state.value}, not SUPERSEDED."
+                ),
+            )
+        prev_ver = self._active_versions.get(profile_id)
+        if prev_ver is not None and (profile_id, prev_ver) in self._versions:
+            prev = self._versions[(profile_id, prev_ver)]
+            self._versions[(profile_id, prev_ver)] = replace(
+                prev,
+                is_active=False,
+                lifecycle_state=ProfileLifecycleState.SUPERSEDED,
+            )
+        updated = replace(
+            target,
+            is_active=True,
+            enabled=True,
+            lifecycle_state=ProfileLifecycleState.ACTIVE,
+            activated_by=actor_id,
+            activated_at=rolled_back_at,
+            activation_eval_run_id=eval_run_id,
+        )
+        self._versions[(profile_id, target_version)] = updated
+        self._active_versions[profile_id] = target_version
+        self._lifecycle_events.append(event)
+        return updated
+
     def append_profile_lifecycle_event(self, event: ProfileLifecycleEvent) -> None:
         self._lifecycle_events.append(event)
 

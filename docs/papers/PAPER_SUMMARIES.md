@@ -1,6 +1,6 @@
 # Research Paper Compendium (PS1 & PS2)
 
-> **Scope & Authority Notice:** Per [AGENTS.md](../../AGENTS.md) and [docs/RESEARCH_BASIS.md](../RESEARCH_BASIS.md), this repository is currently a **pre-implementation specification** plus local reference papers. For **PS1 (Governed Agent Runtime / GAR)**, [docs/RESEARCH_BASIS.md](../RESEARCH_BASIS.md) remains the single source of truth for design choices and claim boundaries. Numbers below are paper-reported results tied to each paper's setup; they are not independently validated guarantees and do **not** describe implemented prototype behavior.
+> **Scope & Authority Notice:** Per [AGENTS.md](../../AGENTS.md) and [docs/RESEARCH_BASIS.md](../RESEARCH_BASIS.md), this compendium summarizes external reference papers collected during initial design. The repository now implements the `0.10.0` P0/P1 backend plus `Phases 01–06` AI Agent Command-Center extensions (see [docs/README.md](../README.md)). For **PS1 (Governed Agent Runtime / GAR)**, [docs/RESEARCH_BASIS.md](../RESEARCH_BASIS.md) remains the single source of truth for design choices and claim boundaries. Numbers below are paper-reported results tied to each paper's setup; they are not independently validated guarantees and do **not** describe GAR prototype metrics.
 
 ---
 
@@ -54,7 +54,7 @@
   - **Table II–IV Ablations:** Binary allow/deny spiked FPR from 1.1% → 8.9%; a single global risk threshold exceeded 6% FPR vs. 0.9% tiered; Table III telemetry/policy overhead 62±4 ms P50 / 127±9 ms P99 at 5 agents vs. 131±11 ms / 224±19 ms at 50 synthetic-load agents.
 - **Execution Takeaways for PS1 GAR:**
   - Independently audited against [RESEARCH_BASIS.md](../RESEARCH_BASIS.md) warning: keep distinguishing detection latency (8.4 ms), E2E enforcement latency (127 ms), and FPR definition (0.9% under 25-policy synthetic benchmark).
-  - Treat hardware-rooted attestation (TPM/SGX/HSM), cryptographic enforcement proofs, and telemetry-triggered escalation as research directions rather than P0. The prototype uses a deterministic PEP, durable versioned events, and policy/runtime checks; tamper-evident anchoring and circuit breakers require a separate threat/operations case.
+  - Treat hardware-rooted attestation (TPM/SGX/HSM), cryptographic enforcement proofs, and telemetry-triggered escalation as research directions rather than P0. The implemented prototype uses a deterministic PEP, durable versioned events, and policy/runtime checks (`app/recovery/resilience.py` adds dependency circuit breakers as a Phase 04 extension); hardware-rooted tamper-evident anchoring remains out of scope.
 
 ---
 
@@ -330,7 +330,7 @@
 | Model output is untrusted; never grants principal/role/tenant/capability | **ASB** (`2410.02644`): 84.3% mixed ASR, prompt delimiters/rewriting leave 44–79% ASR; **GaaS** proxy isolation | [SECURITY_AND_EVALUATION.md](../quality/SECURITY_AND_EVALUATION.md) |
 | External deterministic **OPA PEP**; unavailable, undefined, or malformed results block the protected action and are recorded as dependency/decision failures, not explicit policy denials | **GAAT** (`2604.05119`), **ASB**, **τ-bench** (-22.4% without policy adherence), **Survey** (`2605.23989`) | [BACKEND_SPEC.md](../backend/BACKEND_SPEC.md), [SYSTEM_ARCHITECTURE.md](../architecture/SYSTEM_ARCHITECTURE.md) |
 | Typed JSON schema validation before policy & adapter execution | **τ-bench** (`2406.12045`): 33.3% wrong tool arguments; **AgentBench**: 53.3% DB invalid format | [API_AND_DATA_CONTRACTS.md](../backend/API_AND_DATA_CONTRACTS.md) |
-| P0 uses explicit `ALLOW`, `REQUIRE_APPROVAL`, or `DENY`; circuit breakers and graduated quarantine are later operational extensions | **GAAT** proposes graded escalation and reports simulation results; results motivate future evaluation, not a P0 guarantee | [PRD.md](../PRD.md), [WORKFLOWS.md](../workflows/WORKFLOWS.md) |
+| P0 uses explicit `ALLOW`, `REQUIRE_APPROVAL`, or `DENY`; Phase 04 adds dependency circuit breakers (`app/recovery/resilience.py`), while graduated quarantine remains an unimplemented extension | **GAAT** proposes graded escalation and reports simulation results; results motivate future evaluation, not a P0 guarantee | [PRD.md](../PRD.md), [WORKFLOWS.md](../workflows/WORKFLOWS.md) |
 | Action-digest bound Human Approval + revalidation before dispatch + anti-automation-bias UI | **NIST AI 600-1** (`GV`/`MG` human-AI config); **Survey** (`CompVR`); **Lethal Trifecta** protection | [WORKFLOWS.md](../workflows/WORKFLOWS.md), [UI_UX_SPEC.md](../ui-ux/UI_UX_SPEC.md) |
 | Positive P0 model-turn/action-proposal limits; P1 elapsed-time and token/cost limits | **AgentBench** reports looping/time-limit behavior in its tested environments; exact rates are not generalized to this prototype | [WORKFLOWS.md](../workflows/WORKFLOWS.md), [TRD.md](../TRD.md) |
 | Idempotent writes + `OUTCOME_UNKNOWN` reconciliation before retry | Prevents duplicate financial/external side-effects under uncertain timeouts | [BACKEND_SPEC.md](../backend/BACKEND_SPEC.md) |

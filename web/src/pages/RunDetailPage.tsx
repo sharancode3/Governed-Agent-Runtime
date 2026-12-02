@@ -16,6 +16,7 @@ import {
   TextField,
 } from "../components";
 import { useDemoIdentity } from "../state/useDemoIdentity";
+import { usePreferences } from "../state/usePreferences";
 import {
   canCancelRun,
   formatTimestamp,
@@ -31,6 +32,9 @@ const EVENT_PAGE_SIZE = 50;
 export function RunDetailPage() {
   const { runId = "" } = useParams();
   const { apiClient, activePrincipal } = useDemoIdentity();
+  const {
+    preferences: { autoRefreshRuns },
+  } = usePreferences();
   const principalKey = activePrincipal?.principalId ?? "anon";
 
   const [run, setRun] = useState<RunDetailResponse | null>(null);
@@ -130,7 +134,7 @@ export function RunDetailPage() {
       pollTimerRef.current = null;
     }
 
-    if (!currentRunState || isRunTerminal(currentRunState)) {
+    if (!autoRefreshRuns || !currentRunState || isRunTerminal(currentRunState)) {
       return;
     }
     if (pollCount >= MAX_AUTO_POLLS) {
@@ -155,7 +159,7 @@ export function RunDetailPage() {
         pollTimerRef.current = null;
       }
     };
-  }, [currentRunState, pollCount]);
+  }, [autoRefreshRuns, currentRunState, pollCount]);
 
   const handleManualRefresh = () => {
     setPollCount(0);

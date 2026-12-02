@@ -1,0 +1,35 @@
+# Render single-container deployment (FastAPI + OPA 1.4.2 sidecar process)
+FROM python:3.10.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl ca-certificates \
+    && curl -fsSL -o /usr/local/bin/opa https://openpolicyagent.org/downloads/v1.4.2/opa_linux_amd64_static \
+    && chmod +x /usr/local/bin/opa \
+    && apt-get purge -y --auto-remove curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd --system gar \
+    && useradd --system --gid gar --create-home gar
+
+COPY requirements.lock ./
+RUN pip install --no-cache-dir -r requirements.lock
+
+COPY app ./app
+COPY migrations ./migrations
+COPY policies ./policies
+COPY scripts/start_render.sh ./scripts/start_render.sh
+
+RUN chmod +x ./scripts/start_render.sh \
+    && chown -R gar:gar /app
+
+USER gar
+
+EXPOSE 8000
+
+CMD ["./scripts/start_render.sh"]

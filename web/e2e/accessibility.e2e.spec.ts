@@ -46,7 +46,7 @@ async function selectDemoPersona(
   page: Page,
   principalId: "emp_101" | "emp_202" | "mgr_901" | "ops_001",
 ) {
-  const selector = page.getByLabel("Demo principal", { exact: true });
+  const selector = page.getByLabel("Active persona", { exact: true });
   await expect(selector).toBeVisible();
   await selector.selectOption(principalId);
   await expect(selector).toHaveValue(principalId);
@@ -143,6 +143,36 @@ test.describe("Phase 8 Accessibility, Responsive, Visual, and Reflow Audits", ()
       route: string;
       waitForText: RegExp | string;
     }> = [
+      {
+        slug: "overview",
+        persona: "ops_001",
+        route: "/overview",
+        waitForText: "Command-Center Overview",
+      },
+      {
+        slug: "inventory",
+        persona: "ops_001",
+        route: "/inventory",
+        waitForText: "Synthetic Fleet Inventory",
+      },
+      {
+        slug: "evaluation",
+        persona: "ops_001",
+        route: "/evaluation",
+        waitForText: "Evaluation & Assurance",
+      },
+      {
+        slug: "incidents",
+        persona: "ops_001",
+        route: "/incidents",
+        waitForText: "Incidents & Resilience Operations",
+      },
+      {
+        slug: "cost",
+        persona: "ops_001",
+        route: "/operations/cost",
+        waitForText: "Cost & Capacity Operations",
+      },
       { slug: "runs-list", persona: "emp_101", route: "/runs", waitForText: okRunId },
       { slug: "run-detail", persona: "emp_101", route: `/runs/${okRunId}`, waitForText: "RUN_COMPLETED" },
       { slug: "approvals-queue", persona: "mgr_901", route: "/approvals", waitForText: aprId },
@@ -169,6 +199,12 @@ test.describe("Phase 8 Accessibility, Responsive, Visual, and Reflow Audits", ()
         persona: "ops_001",
         route: "/operations/scorecard",
         waitForText: "Operational Scorecard",
+      },
+      {
+        slug: "settings",
+        persona: "ops_001",
+        route: "/settings",
+        waitForText: "Appearance & theme",
       },
     ];
 
@@ -276,5 +312,39 @@ test.describe("Phase 8 Accessibility, Responsive, Visual, and Reflow Audits", ()
     await page.setViewportSize({ width: 640, height: 480 });
     await assertNoOverflowOrClippedControls(page, "zoom-reflow-640");
     await expect(createBtn).toBeVisible();
+  });
+
+  test("3. Dark workspace theme & compact density pass WCAG AA contrast, zero overflow, and persist across navigation", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/settings");
+    await selectDemoPersona(page, "ops_001");
+
+    await page.getByRole("button", { name: /Dark workspace/i }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    await page.getByRole("radio", { name: /Compact/i }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-density", "compact");
+
+    await runAxeAudit(page, "settings-dark-1440");
+    await assertNoOverflowOrClippedControls(page, "settings-dark-1440");
+    await page.screenshot({
+      path: path.join(screenshotDir, "settings-dark-1440px.png"),
+      fullPage: false,
+    });
+
+    await page.getByRole("link", { name: "Runs" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.getByText("Authorized profiles")).toBeVisible();
+    await runAxeAudit(page, "runs-dark-1440");
+    await page.screenshot({
+      path: path.join(screenshotDir, "runs-dark-1440px.png"),
+      fullPage: false,
+    });
+
+    await page.setViewportSize({ width: 320, height: 800 });
+    await assertNoOverflowOrClippedControls(page, "runs-dark-320");
+    await runAxeAudit(page, "runs-dark-320");
   });
 });

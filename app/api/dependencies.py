@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import Depends, Request
 
@@ -16,11 +16,17 @@ from app.domain.entities import PrincipalContext
 from app.domain.ports import AgentRegistryPort, WorkflowStorePort
 
 if TYPE_CHECKING:
+    from app.application.assurance_service import AssuranceService
+    from app.application.incident_service import IncidentAndResilienceService
+    from app.application.inventory_service import InventoryService
     from app.application.profile_lifecycle_service import ProfileLifecycleService
     from app.application.recovery_admin_service import (
         ActionRecoveryAdminService,
         OperationalScorecardService,
     )
+    from app.application.run_service import RunApplicationService
+    from app.application.telemetry_service import TelemetryService
+    from app.cost import CostAndCapacityService
     from app.recovery import RecoveryService
 
 ReadinessCheckerFn = Callable[[], tuple[bool, bool]]
@@ -40,6 +46,12 @@ class RuntimeContainer:
     lifecycle_service: ProfileLifecycleService | None = None
     action_admin_service: ActionRecoveryAdminService | None = None
     scorecard_service: OperationalScorecardService | None = None
+    inventory_service: InventoryService | None = None
+    telemetry_service: TelemetryService | None = None
+    assurance_service: AssuranceService | None = None
+    incident_service: IncidentAndResilienceService | None = None
+    cost_service: CostAndCapacityService | None = None
+    capacity_benchmark_fn: Callable[[PrincipalContext, int, bool, int, int], dict[str, Any]] | None = None
 
 
 def get_runtime(request: Request) -> RuntimeContainer:

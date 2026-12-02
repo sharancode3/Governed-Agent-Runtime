@@ -1,8 +1,8 @@
 # Technical Requirements Document
 
-**Status:** Target architecture aligned with implemented local prototype (backend P0 + selected P1; frontend implemented under `web/` Phases 0–8)  
-**Version:** 0.10.0  
-**Applies to:** PS1 prototype
+**Status:** Reconciled technical baseline (`0.10.0` local prototype + Phases 01–06 command-center backend and UI implemented)  
+**Version:** 0.6  
+**Applies to:** Case 1 — Resilient and Governed AI Agent Platform
 
 ## 1. Technical objective
 
@@ -17,7 +17,7 @@ The backend P0 + selected P1 control plane is implemented under `app/`, `migrati
 | Language | Python | FastAPI, schema validation, and model/tool SDKs fit a compact backend. |
 | HTTP API | FastAPI + Pydantic | Typed request/response validation and generated OpenAPI documentation. |
 | Web client | React + TypeScript + Vite | Small routed workspace, implemented after backend contracts; FastAPI remains the service backend. |
-| Client routing | React Router | P0 run & approval workspace plus selected P1 operator routes; aggregate overview, policy catalog, and evaluation pages deferred until backed by APIs. |
+| Client routing | React Router | P0/P1 run, approval, profile, recovery, scorecard routes plus Phase 06 command-center routes (`/overview`, `/inventory`, `/evaluation`, `/incidents`, `/operations/cost`); static `/policies` catalog remains omitted unless backed by read APIs. |
 | Styling | Plain CSS custom properties | One authoritative token source; no arbitrary feature-local theme values. |
 | Typography/icons | Self-hosted `@fontsource` Host Grotesk and Instrument Sans; Lucide | Consistent type/icon system without runtime Google Fonts dependency. |
 | Policy decision point | Open Policy Agent (OPA) + Rego | Declarative policy independent of prompts, model provider, and tool adapter. |
@@ -147,22 +147,30 @@ Only the API and (when added) web development ports are exposed to the host by d
 
 - **PostgreSQL vs SQLite:** PostgreSQL is the target because approval persistence, uniqueness constraints, and transactions are central. SQLite is acceptable only for a time-boxed local spike; run the final persistence scenarios against PostgreSQL semantics.
 - **OPA vs in-process policy:** OPA is recommended to make policy separation visible and independently testable. Keep the policy client behind an interface so a deliberate future deployment can embed policy evaluation without changing domain contracts.
-- **Workflow framework:** Start with an explicit state machine. Add Temporal or another durable workflow platform only if multiple long-lived workflows, queues, retries, and workers exceed the simple persisted state model.
-- **Agent framework:** Use the smallest framework needed to call a model and parse tool proposals. Framework tool execution must be disabled or routed through the backend enforcement point.
-- **MCP:** Treat MCP as an optional connector protocol. It is not required for the core demonstration; if added, every MCP tool invocation must still pass through the same policy gateway.
+- **Workflow framework:** Keep the explicit persisted Python state machine (`app/agents/orchestrator.py` + `app/recovery/service.py`). Avoid adding Temporal, Celery, or Kafka unless multi-node async worker queues exceed single-node transactional throughput; all command-center expansions (`inventory`, `telemetry`, `evaluation`, `incidents`, `cost`) fit cleanly inside modular FastAPI services + PostgreSQL transactions.
+- **Scale & storage choice (`~500` synthetic agents):** Indexed PostgreSQL tables (`fleet_agents`, `risk_assessments`, `evaluation_samples`, `incidents`, `usage_cost_ledger`) handle 500–5,000 agent records and thousands of telemetry/event rows in single-digit milliseconds without introducing a secondary analytics store, vector database, or Elasticsearch cluster.
+- **Cost & telemetry honesty:** Keep OpenTelemetry GenAI attribute mapping behind an adapter (`app/telemetry/`) with strict allowlist/redaction (`prompts`/keys scrubbed by default). Never default missing provider prices to `0.0`: represent unconfigured/unmeasured prices as `null` alongside optional explicitly tagged `synthetic_benchmark_rate_card` estimates.
+- **Risk tiering & fallback rules:** Risk tier (`LOW`, `MEDIUM`, `HIGH_CRITICAL`) is computed deterministically on the backend from catalog attributes and enforced before activation/fallback (`HIGH_CRITICAL` blocks silent downgrade to weaker models; missing risk metadata defaults conservatively upward and flags `UNVERIFIED_METADATA`). Circuit breakers (`OPEN`/`HALF_OPEN`/`CLOSED`) halt failing dependencies safely without bypassing OPA fail-closed semantics.
+- **Agent framework:** Keep provider SDK/HTTP details behind `ModelAdapterPort` (`ScriptedModelAdapter` default, plus optional `GeminiModelAdapter` and bounded local `OllamaModelAdapter` over `POST /api/chat` with `stream=false` and strict JSON-schema output); framework-level or provider-native automatic tool invocation remains disabled.
+- **MCP:** Optional connector protocol only; if introduced later, every MCP tool call must traverse the identical `AGENT_REGISTRY` + OPA PEP + executor boundary.
 
 ## 10. Technical acceptance checklist
 
-- [ ] `docker compose up` starts a usable API, OPA, and PostgreSQL environment from a clean checkout.
-- [ ] Health readiness distinguishes API liveness from database and policy-service readiness.
-- [ ] No protected tool action executes if policy is unavailable or undefined.
-- [ ] Agent capability denial is recorded before OPA, and positive model-turn/action-proposal limits cannot be exceeded under concurrent work.
-- [ ] Two registered profiles with different capabilities, each at an immutable version, resolve through the same runtime; each run records its profile/version and rejects unavailable or disabled selections before model work.
-- [ ] Profile versions are immutable records; changing capabilities, policy, model configuration, or budget creates a new version and does not alter historical run context.
-- [ ] Schema validation occurs before policy input construction.
-- [ ] Approval is revalidated at execution and is invalidated by payload/context mismatch.
-- [ ] Duplicate idempotency key with same request reuses the same action; different payload is rejected.
-- [ ] Ambiguous tool result remains visible and is reconciled rather than blindly retried.
-- [ ] Demo logs and traces do not expose secrets or unnecessary raw content.
-- [ ] Dependency and container versions are pinned.
+**Implemented (`0.10.0` + `Phases 01–05` verified against local stack):**
+- [x] `docker compose config` validates pinned API, OPA (`1.4.2`), and PostgreSQL (`16.8`) configuration; `requirements.lock`, `requirements-dev.lock`, and `web/package-lock.json` pin dependencies.
+- [x] Health readiness (`/health/ready`) distinguishes API liveness (`/health/live`) from PostgreSQL and OPA availability (`503` fail-closed).
+- [x] Protected tool actions fail closed if OPA is unavailable, returns empty/undefined `result`, or emits unknown obligations.
+- [x] Agent capability denial (`AGENT_REGISTRY: CAPABILITY_NOT_REGISTERED`) is recorded before OPA, and positive model-turn/action-proposal limits hold under concurrent PostgreSQL workers.
+- [x] `expense_assistant@v1` and `expense_reader@v1` resolve through one runtime with immutable versions and persisted run bindings; operator lifecycle APIs support gated candidate activation, revocation, and audited `SUPERSEDED -> ACTIVE` rollback (`migrations/002`, `migrations/007`).
+- [x] Schema validation occurs before policy input construction; approval binds to exact action digest and revalidates before dispatch.
+- [x] Duplicate idempotency keys replay identical state or reject payload conflicts; `OUTCOME_UNKNOWN` reconciles safely rather than blindly retrying.
+- [x] Redacted telemetry scrubs credentials, DSNs, bearer tokens, raw prompts, and raw tool payloads by default.
+- [x] Synthetic 500-agent catalog (`migrations/004_fleet_inventory_and_risk.sql`, `app/inventory/seed.py`) seeds deterministically across 6 domains and blocks `POST /v1/runs` on non-onboarded inventory records.
+- [x] Deterministic 3-tier risk classification (`risk-rubric-v1`) and 8-dimension guardrail posture evidence (`gar-guardrail-posture-v1`, `migrations/010_inventory_guardrail_posture.sql`) enforce conservative missing/stale-evidence handling (`UNVERIFIED_*` / `STALE_GUARDRAIL_POSTURE` never `LOW`, imported self-declarations never trusted as `VERIFIED`, `grants_runtime_permission=false`), persist rationale/controls/posture, and block missing-evidence `ONBOARDED`/`ACTIVE` promotion.
+- [x] Offline deterministic scenarios remain persisted and reported separately from sampled online evaluations and advisory model-based graders (`migrations/006_evaluation_assurance.sql`).
+- [x] Incident lifecycle (`DETECTED -> TRIAGED -> CONTAINED -> RESOLVED`), dependency circuit breakers (`CLOSED`/`OPEN`/`HALF_OPEN`), risk-aware fallback routing, `OUTCOME_UNKNOWN` closure guards, and immutable profile rollback operate under injected failures (`migrations/007_incidents_and_resilience.sql`, `test_phase04_incidents_and_breakers.py`, `test_phase04_resilience_postgres_api.py`).
+- [x] Cost/usage accounting reports measured vs. estimated vs. unknown (`null`) tokens/pricing (`migrations/008_cost_and_capacity.sql`), enforces concurrent reserve/settle/refund budget limits with zero overshoot, detects anomalies & human-reviewed recommendations (`auto_applied=false`), and passes repeatable 500-agent PostgreSQL `EXPLAIN` capacity checks (`docs/quality/CAPACITY_BENCHMARK_REPORT.md`).
+
+**Implemented command-center checks (`Phase 06` UI):**
+- [x] Role-based command-center UI views (`/overview`, `/inventory`, `/inventory/:assetId`, `/evaluation`, `/incidents`, `/incidents/:incidentId`, `/operations/cost`, `/agents/:profileId`) surface Phase 01–05 endpoints transparently alongside Sample Agent Assessment Reports without dashboard-only metrics, verified via `vitest`, OpenAPI contract tests, and Playwright E2E/`axe-core` WCAG AA audits across `[1440..320]` viewports.
 

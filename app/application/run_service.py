@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -55,12 +56,14 @@ class SharedRuntimeService:
         persistence: PersistencePort | None = None,
         telemetry: TelemetryPort | None = None,
         effective_model_ref: str | None = None,
+        profile_suspension_checker: Callable[[str], bool] | None = None,
     ) -> None:
         self._registry = registry
         self._build_version = build_version
         self._persistence = persistence
         self._telemetry = telemetry
         self._effective_model_ref = effective_model_ref
+        self._profile_suspension_checker = profile_suspension_checker
 
         if pep is not None:
             self._pep: PolicyEnforcementPoint | None = pep
@@ -89,6 +92,14 @@ class SharedRuntimeService:
         """Resolve authorized profile selector, pin immutable version, and create Run before model calls."""
         utc_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
         registration = self._registry.resolve_for_run(principal, agent_profile_id)
+        if (
+            self._profile_suspension_checker is not None
+            and self._profile_suspension_checker(registration.profile_id)
+        ):
+            raise DomainViolationError(
+                ErrorCode.AGENT_PROFILE_DISABLED,
+                f"Agent profile '{registration.profile_id}' is suspended by active incident containment.",
+            )
         if self._effective_model_ref is not None and (
             registration.model_ref not in SUPPORTED_MODEL_REFS
             or registration.model_ref != self._effective_model_ref
@@ -199,12 +210,14 @@ class RunApplicationService:
         build_version: str,
         telemetry: TelemetryPort | None = None,
         effective_model_ref: str | None = None,
+        profile_suspension_checker: Callable[[str], bool] | None = None,
     ) -> None:
         self._registry = registry
         self._store = store
         self._build_version = build_version
         self._telemetry = telemetry
         self._effective_model_ref = effective_model_ref
+        self._profile_suspension_checker = profile_suspension_checker
 
     def create_run(
         self,
@@ -221,6 +234,14 @@ class RunApplicationService:
 
         utc_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
         registration = self._registry.resolve_for_run(principal, agent_profile_id)
+        if (
+            self._profile_suspension_checker is not None
+            and self._profile_suspension_checker(registration.profile_id)
+        ):
+            raise DomainViolationError(
+                ErrorCode.AGENT_PROFILE_DISABLED,
+                f"Agent profile '{registration.profile_id}' is suspended by active incident containment.",
+            )
         if self._effective_model_ref is not None and (
             registration.model_ref not in SUPPORTED_MODEL_REFS
             or registration.model_ref != self._effective_model_ref

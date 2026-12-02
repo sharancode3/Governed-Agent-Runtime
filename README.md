@@ -1,36 +1,62 @@
 # Governed Agent Runtime (GAR)
 
-**Governed Agent Runtime (GAR)** is a full-stack local prototype of a policy-enforced control plane for AI agents. Rather than relying on prompt instructions for safety, GAR isolates untrusted model action proposals behind deterministic server-side boundaries: server-derived identity, an immutable agent capability registry, a fail-closed Open Policy Agent (OPA/Rego) Policy Enforcement Point (PEP), action-digest-bound human approvals with pre-dispatch revalidation, idempotent tool execution, restart/ambiguity reconciliation, and redacted telemetry.
+**Governed Agent Runtime (GAR)** is a zero-trust control plane and command center for enterprise AI agents. Rather than relying on prompt-level instructions or passive monitoring dashboards, GAR isolates untrusted model output behind deterministic server-side boundaries: server-derived identity, an immutable agent capability registry, a fail-closed Open Policy Agent (OPA/Rego) Policy Enforcement Point (PEP), action-digest-bound human approvals with pre-dispatch revalidation, idempotent tool execution, ambiguity reconciliation, and redacted OpenTelemetry-aligned observability.
 
-> **Prototype Status (`0.10.0`):** Backend Phases 1–10 (`P0` core runtime + selected `P1` operations extensions: profile lifecycle management, operational scorecard, and recovery inspection/manual resolution) and Frontend Phases 0–8 (`web/` React 19 + TypeScript + Vite client and verification suites) are implemented against synthetic PostgreSQL and OPA workloads. Elapsed-time/token/cost limits (`P1 #3`), dependency circuit breakers (`P1 #5`), `P2` analytics (`PR-F18`), and deferred UI pages (`/overview`, `/policies`, `/evaluation`) remain unimplemented target specifications.
+> **Prototype Scope (`0.10.1`):** Verified local runtime and command-center prototype (`migrations/001–012`, `500`-record synthetic fleet catalog, `risk-rubric-v1`, `gar-guardrail-posture-v1`, `gar.telemetry.v2`, `gar-eval-catalog-v2.0`, incident containment, circuit breakers, `price-ref-v1` unit economics, and React 19 UI) running against PostgreSQL `16.8` and OPA `1.4.2`. Production OIDC/SAML SSO, live cloud discovery, real ERP/payment connectors, and live external semantic-judge batches remain outside local prototype scope. See [Submission Evidence & Demo Runbook](docs/quality/SUBMISSION_EVIDENCE_AND_RUNBOOK.md).
 
 ---
 
-## Architecture Overview
+## System Architecture & Trust Boundaries
 
-Every model-proposed tool invocation passes through a strict server-side sequence before any synthetic state mutation can occur:
+Every model-proposed tool invocation traverses a strict server-side pipeline before any synthetic state mutation occurs. Model output never sets principal identity, tenant, role, capability, or profile version.
 
-```text
-Requester / Client
-  |
-  v
-FastAPI Control Plane (/v1/*)  -- server-owned principal & pinned immutable profile version
-  |
-  v
-Bounded Orchestrator (app/agents/) -- enforces positive P0 turn & action-proposal limits
-  |
-  v
-Registered Capability Gate (app/registry/)
-  |-- missing capability --> immediate audited DENY (CAPABILITY_NOT_REGISTERED); skips OPA & tool
-  v
-Canonicalizer & OPA Policy Enforcement Point (app/policy/)
-  |-- error / timeout / undefined / unknown obligation --> FAIL-CLOSED DENY
-  |-- REQUIRE_APPROVAL --> bound to canonical action digest -> approver decision -> revalidation
-  v
-Scoped Executor & Synthetic Tool Adapters (app/tools/)
-  |-- stable downstream idempotency key; ambiguous writes mark OUTCOME_UNKNOWN for reconciliation
-  v
-PostgreSQL State & Redacted Telemetry (app/persistence/, app/telemetry/)
+```mermaid
+flowchart LR
+  User["Requester / Operator UI<br/>(React 19 + Vite)"] -->|HTTP /v1/*| API["FastAPI Control Plane<br/>Server Identity + Pinned Profile"]
+  API --> Orch["Bounded Orchestrator<br/>Turn & Proposal Budgets"]
+  Orch <-->|Untrusted JSON Proposal| Model["Model Adapter<br/>Scripted / Ollama / Gemini"]
+  Orch --> Reg["AGENT_REGISTRY Gate<br/>Independent Capability Check"]
+  Reg -->|Missing Capability| Deny1["Audited DENY<br/>CAPABILITY_NOT_REGISTERED<br/>(OPA Skipped)"]
+  Reg -->|Allowed| PEP["OPA / Rego PEP<br/>Fail-Closed on Error/Undefined"]
+  PEP -->|REQUIRE_APPROVAL| Appr["Action-Bound Approval<br/>SHA-256 Digest + TTL + Revalidation"]
+  PEP -->|ALLOW| Exec["Scoped Tool Executor<br/>Single-Use Seal + Idempotency Key"]
+  Appr -->|Approved + Revalidated| Exec
+  Exec -->|Ambiguous Timeout| Rec["OUTCOME_UNKNOWN<br/>Read-Only Reconciliation"]
+  Exec --> PG[("PostgreSQL 16.8<br/>migrations 001-012")]
+  API --> Tel["Redacted Telemetry<br/>gar.telemetry.v2 + Bounded Queue"]
+```
+
+---
+
+## Four-Lane Assurance & Lifecycle Model
+
+GAR separates authoritative deterministic safety gates from advisory quality signals, multi-reviewer human adjudication, and bounded operational remediation.
+
+```mermaid
+flowchart TB
+  subgraph L1["Lane 1: Deterministic Oracles (Authoritative Gate)"]
+    Off["S01-S25 + RT01-RT06 + S21 pass^k<br/>(scripted-deterministic-v1)"]
+    Olm["Separated Local-Model Experiment<br/>(qwen2.5-coder:3b, OLM-01-OLM-05, k=10)"]
+  end
+
+  subgraph L2["Lane 2: Advisory Online Sampling"]
+    Samp["Tier-Weighted Sampler<br/>LOW 5% / MEDIUM 20% / HIGH_CRITICAL 50%"]
+    Rule["ReferenceRuleTextGrader<br/>rule_consistency_passed (semantic=null)"]
+  end
+
+  subgraph L3["Lane 3: Human Review & Provenance"]
+    Sem["2-Reviewer Blinded Rubric + 3rd-Party Adjudicator<br/>Server-derived sample_provenance (TEST_FIXTURE isolated)"]
+    Rep["Agent Assessment Report<br/>CONDITIONAL when semantic=NOT_MEASURED"]
+  end
+
+  subgraph L4["Lane 4: Bounded Remediation"]
+    Inc["Incidents (DETECTED -> TRIAGED -> CONTAINED -> RESOLVED)<br/>Circuit Breakers + Risk-Tiered Fallback"]
+  end
+
+  Off --> Rep
+  Olm -. "Separated descriptive behavioral lane" .-> Rep
+  Samp --> Rule --> Sem --> Rep
+  Rule -->|Disagreement / Issue| Inc
 ```
 
 ---
@@ -39,198 +65,110 @@ PostgreSQL State & Redacted Telemetry (app/persistence/, app/telemetry/)
 
 ```text
 .
-├── app/                          # Python backend control plane & orchestration runtime
-│   ├── agents/                   # Bounded orchestrator & model adapters (scripted, Gemini)
-│   ├── api/                      # FastAPI routers, auth fixture resolver, schemas, error mapping
-│   ├── application/              # Run, approval, profile lifecycle, recovery & scorecard services
-│   ├── configuration/            # Validated Pydantic settings & provider/model checks
-│   ├── domain/                   # Core entities, ports, enums, and state machine transitions
-│   ├── evaluation/               # Offline scenario runner & baseline comparisons (S01-S25)
-│   ├── persistence/              # PostgreSQL pool, migrations runner, repository queries
-│   ├── policy/                   # Action canonicalizer, OPA HTTP client, PEP, execution seal
-│   ├── recovery/                 # Interrupted run resumption & OUTCOME_UNKNOWN reconciliation
+├── app/                          # Python 3.10+ FastAPI control plane & domain runtime
+│   ├── agents/                   # Bounded orchestrator & adapters (scripted, Ollama, Gemini)
+│   ├── api/                      # Versioned /v1 routers, synthetic auth fixture, schemas
+│   ├── application/              # Run, approval, inventory, assurance, incident, cost & recovery services
+│   ├── configuration/            # Validated Pydantic settings & model/policy checks
+│   ├── cost/                     # Usage ledger, price-ref-v1 catalog, budget pools, capacity benchmark
+│   ├── domain/                   # Core entities, ports, enums, and state machines
+│   ├── evaluation/               # S01-S25, RT01-RT06, S21 pass^k, rule graders, OLM experiment
+│   ├── inventory/                # 500-asset synthetic fleet catalog, risk-rubric-v1 & posture checks
+│   ├── persistence/              # PostgreSQL pool, migrations runner, transactional repositories
+│   ├── policy/                   # Action canonicalizer, fail-closed OPA HTTP client, PEP, seals
+│   ├── recovery/                 # Startup recovery, OUTCOME_UNKNOWN reconciliation, circuit breakers
 │   ├── registry/                 # Seeded profiles, immutable versioning & capability boundary
-│   ├── telemetry/                # Allowlisted structured JSON logging & secret/PII redaction
+│   ├── telemetry/                # Allowlisted gar.telemetry.v2 logging, OTel mapper, secret redaction
 │   ├── tools/                    # Scoped synthetic expense store & idempotent tool adapters
-│   ├── demo.py                   # CLI entry point: migrate, seed, reset, smoke
-│   └── main.py                   # FastAPI app wiring & lifespan management
-├── web/                          # React 19 + TypeScript 5.9 + Vite 8 operator/requester UI
-│   ├── src/
-│   │   ├── api/                  # Generated OpenAPI types, fetch client & local-demo headers
-│   │   ├── components/           # Accessible UI primitives, status badges, disclosures, tables
-│   │   ├── layout/               # Responsive AppShell & demo persona context switcher
-│   │   ├── pages/                # /runs, /approvals, /agents, /recovery, /operations/scorecard
-│   │   ├── styles/               # Design tokens & responsive/reduced-motion CSS foundation
-│   │   ├── test/                 # Vitest + React Testing Library unit/component specs
-│   │   └── utils/                # Client formatting and state presentation helpers
-│   ├── e2e/                      # Playwright full-stack E2E specs, axe-core checks & DB oracle
-│   ├── scripts/                  # OpenAPI schema-to-TypeScript drift verification
+│   ├── demo.py                   # CLI: migrate, seed, reset, smoke
+│   └── main.py                   # FastAPI application wiring & lifespan management
+├── web/                          # React 19 + TypeScript + Vite 8 command-center UI
+│   ├── src/api/                  # OpenAPI-generated types, fetch client & local-demo personas
+│   ├── src/components/           # Accessible UI primitives, tables, disclosures, status notices
+│   ├── src/layout/               # Responsive AppShell & persona switcher
+│   ├── src/pages/                # /overview, /inventory, /evaluation, /incidents, /operations/cost,
+│   │                             # /runs, /approvals, /agents, /recovery, /operations/scorecard, /settings
+│   ├── src/test/                 # Vitest + React Testing Library specs
+│   ├── e2e/                      # Playwright full-stack E2E, axe-core AA & guarded DB oracle
 │   ├── openapi.json              # Committed FastAPI OpenAPI snapshot
-│   └── package.json              # Web scripts & pinned dependencies
+│   └── vercel.json               # Same-origin /v1 & /health proxy rewrites + SPA fallback
 ├── policies/gar/                 # OPA Rego authorization rules & policy unit tests
-├── migrations/                   # Versioned PostgreSQL DDL & audit constraints (001-003)
-├── tests/                        # Backend test suites (unit, policy, scenarios, integration)
-├── docs/                         # PRD, TRD, architecture, API contracts, UI/UX specs & papers
-├── docker-compose.yml            # Pinned PostgreSQL 16.8, OPA 1.4.2, and containerized API stack
-├── Dockerfile                    # Pinned Python 3.10.11 container image
-├── pyproject.toml                # Ruff, Mypy, and Pytest configuration
-├── requirements.lock             # Pinned backend runtime dependencies
-├── requirements-dev.lock         # Pinned backend runtime + test/lint dependencies
-├── .env.example                  # Local configuration template (no real secrets)
-└── AGENTS.md                     # Coding invariants and change discipline rules
+├── migrations/                   # Versioned PostgreSQL DDL (001 through 012)
+├── tests/                        # Backend unit, policy, scenario, and PostgreSQL/OPA integration suites
+├── docs/                         # PRD, TRD, architecture, API contracts, evaluation & browser reports
+├── scripts/                      # Source digest utility & Render container entrypoint
+├── docker-compose.yml            # Local PostgreSQL 16.8, OPA 1.4.2, and API stack
+├── Dockerfile                    # Core Python 3.10.11 API image
+└── Dockerfile.render             # Single-container Render image (FastAPI + OPA 1.4.2)
 ```
 
 ---
 
-## Prerequisites
+## Local Quick Start
 
-- **Python:** `3.10`–`3.12` (verified on Python `3.10.11`)
-- **Node.js:** `>=22.0.0 <25.0.0` (verified on Node `24.11.0`, pinned in `web/.nvmrc`)
-- **Docker Engine & Docker Compose v2:** for pinned `postgres:16.8-alpine`, `openpolicyagent/opa:1.4.2-static`, and containerized `api`
-- **OPA CLI (`v1.4.2`):** optional on host for running `opa test policies -v` or host-mode uvicorn directly
+### Prerequisites
+- Python `3.10`–`3.12` (verified on `3.10.11`)
+- Node.js `>=22.0.0 <25.0.0` (verified on `24.11.0`, pinned in `web/.nvmrc`)
+- Docker Engine & Docker Compose v2 (or local PostgreSQL `16.8` + OPA `1.4.2`)
+
+### 1. Configure Environment
+Copy `.env.example` to `.env` (untracked) and set your local PostgreSQL credentials.
+
+### 2. Start Backend & Database
+```powershell
+docker compose up -d postgres opa
+.\.venv\Scripts\python.exe -m app.demo reset
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+### 3. Start Frontend
+```powershell
+npm --prefix web install
+npm --prefix web run dev
+```
+Open `http://127.0.0.1:5173`. Use the top-right **Active persona** selector (`emp_101`, `emp_202`, `mgr_901`, `ops_001`, `ops_002`) to test requester, approver, operator, and third-party adjudicator workflows.
 
 ---
 
-## Configuration
+## Prototype Cloud Deployment (Render + Vercel)
 
-Copy `.env.example` to a local untracked `.env` before starting services. Never commit `.env`, database passwords, or API keys.
+1. **Render (PostgreSQL + Backend + OPA):**
+   - Provision a **Render PostgreSQL 16** database and copy its **Internal Database URL**.
+   - Create a **Render Web Service** using `Dockerfile.render` (bundles OPA `1.4.2` alongside `uvicorn`).
+   - Configure environment variables:
+     - `GAR_ENVIRONMENT=dev`
+     - `GAR_AUTH_MODE=synthetic_fixture_only`
+     - `GAR_ALLOW_DEV_IDENTITY_FIXTURE=true`
+     - `GAR_DATABASE_URL=<Internal Database URL>`
+     - `GAR_OPA_URL=http://127.0.0.1:8181`
+     - `GAR_MODEL_PROVIDER=scripted`
+     - `GAR_MODEL_NAME=scripted-deterministic-v1`
+     - `GAR_AUTO_EXECUTE_RUNS=true`
+     - `GAR_RUN_RECOVERY_ON_STARTUP=true`
+2. **Vercel (Frontend):**
+   - Update `web/vercel.json` destination URLs with your Render service URL.
+   - In Vercel, set **Root Directory** to `web`, **Build Command** to `npm run build`, and **Output Directory** to `dist`.
 
-| Variable | Purpose | Local Default / Notes |
+---
+
+## Verification & Evidence Summary
+
+| Check | Scope | Latest Recorded Result |
 |---|---|---|
-| `GAR_POSTGRES_USER` | Compose PostgreSQL user | `gar` |
-| `GAR_POSTGRES_PASSWORD` | Compose PostgreSQL password | Replace placeholder locally |
-| `GAR_POSTGRES_DB` | Compose PostgreSQL database | `gar` |
-| `GAR_DATABASE_URL` | PostgreSQL DSN for host CLI / `uvicorn` | `postgresql+psycopg://...` |
-| `GAR_TEST_DATABASE_URL` | Disposable PostgreSQL DSN for `pytest` / Playwright E2E | Truncates synthetic tables on reset |
-| `GAR_OPA_URL` | OPA policy service base URL | `http://127.0.0.1:8181` |
-| `GAR_MODEL_PROVIDER` | Active model adapter | `scripted` (offline) or `gemini` |
-| `GAR_MODEL_NAME` | Provider-paired model reference | `scripted-deterministic-v1`, `gemini-2.5-flash`, or `gemini-2.5-pro` |
-| `GAR_MODEL_API_KEY` | Provider credential (empty for `scripted`) | Required only when `GAR_MODEL_PROVIDER=gemini` |
-| `GAR_AUTH_MODE` | Local identity mode | `synthetic_fixture_only` (`X-GAR-Dev-Principal` dev fixture) |
-
-> **Profile seeding and switching:** `python -m app.demo seed` seeds initial P0 profiles (`expense_assistant@v1`, `expense_reader@v1`) bound to `resolve_effective_model_ref(settings)`. Switching between `scripted` and `gemini` requires creating and activating a new immutable profile version via `/v1/admin/agents/{profile_id}/versions` and `/activate`, or resetting a disposable database cleanly via `python -m app.demo reset`. Candidate activation executes binding checks (`CAND-00`, `CAND-01`), deterministic OPA probes (`CAND-02`, `CAND-03-*`), and the frozen `S01`–`S24` regression matrix without billable LLM calls.
-
----
-
-## Quick Start
-
-### Option A: Reproducible Container Stack (`postgres` + `opa` + `api`)
-
-`docker-compose.yml` isolates `postgres` and `opa` on the private `gar_private` bridge network and exposes only `127.0.0.1:8000:8000` for `api`.
-
-```powershell
-# 1. Start PostgreSQL, OPA, and the API service
-docker compose up -d --build
-
-# 2. Apply migrations and seed synthetic profiles, fixture principals, and claims
-docker compose exec api python -m app.demo seed
-
-# 3. Verify liveness and dependency readiness
-curl.exe -s http://127.0.0.1:8000/health/live
-curl.exe -s http://127.0.0.1:8000/health/ready
-
-# 4. Run end-to-end governed smoke workflow against the live API
-docker compose exec api python -m app.demo smoke --api-url http://127.0.0.1:8000 --reset
-
-# 5. Run the deterministic S01-S25 evaluation suite against live OPA
-docker compose exec api python -m app.evaluation
-
-# 6. Stop containers (add --volumes to discard persisted local DB volume)
-docker compose down
-```
-
-To serve the frontend locally against the running Compose backend (`http://127.0.0.1:8000`):
-
-```powershell
-npm --prefix web ci
-npm --prefix web run dev
-```
-
-### Option B: Local Host Development (Python + OPA + Vite)
-
-```powershell
-# 1. Create virtual environment and install locked development dependencies
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\pip.exe install -r requirements-dev.lock
-
-# 2. Install locked frontend dependencies
-npm --prefix web ci
-
-# 3. Start OPA policy server (requires local OPA v1.4.2 binary)
-.\.venv\Scripts\opa.exe run --server --addr 127.0.0.1:8181 policies
-
-# 4. Migrate, seed, run offline smoke verification, and start API (with PostgreSQL running)
-.\.venv\Scripts\python.exe -m app.demo migrate
-.\.venv\Scripts\python.exe -m app.demo seed
-.\.venv\Scripts\python.exe -m app.demo smoke --reset
-.\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 10
-
-# 5. Start the Vite dev server (http://127.0.0.1:5173; proxies /v1 and /health to :8000)
-npm --prefix web run dev
-```
-
-For runtime-only backend deployments without dev/test dependencies, install `requirements.lock` instead of `requirements-dev.lock`.
-
----
-
-## Implemented Routes & API Surface
-
-### Frontend Routes (`web/`)
-
-- **Requester & Approver:** `/runs`, `/runs/:runId`, `/approvals`, `/approvals/:approvalId`
-- **Operator (`P1`):** `/agents`, `/agents/:profileId`, `/recovery`, `/actions/:actionId`, `/operations/scorecard`
-- **Deferred (unimplemented):** `/overview`, `/policies`, `/evaluation`
-
-### Backend Endpoints (`app/api/`)
-
-- **Health:** `GET /health/live`, `GET /health/ready`
-- **Agents:** `GET /v1/agents`, `GET /v1/agents/{profile_id}`
-- **Runs:** `POST /v1/runs`, `GET /v1/runs`, `GET /v1/runs/{run_id}`, `GET /v1/runs/{run_id}/events`, `POST /v1/runs/{run_id}/cancel`
-- **Approvals:** `GET /v1/approvals`, `GET /v1/approvals/{approval_id}`, `POST /v1/approvals/{approval_id}/decision`
-- **Recovery & Actions:** `GET /v1/admin/actions`, `GET /v1/actions/{action_id}`, `POST /v1/actions/{action_id}/reconcile`, `POST /v1/actions/{action_id}/manual-resolution`
-- **Operator Lifecycle & Scorecard (`P1`):** `POST /v1/admin/agents/{profile_id}/versions`, `POST /v1/admin/agents/{profile_id}/versions/{version}/activate`, `POST /v1/admin/agents/{profile_id}/versions/{version}/revoke`, `GET /v1/admin/scorecard`
-
----
-
-## Verification & Quality Suites
-
-### Backend
-
-```powershell
-.\.venv\Scripts\opa.exe test policies -v
-.\.venv\Scripts\ruff.exe check .
-.\.venv\Scripts\mypy.exe app tests web/e2e/db_oracle.py
-.\.venv\Scripts\python.exe -m app.evaluation
-$env:GAR_TEST_DATABASE_URL = "postgresql+psycopg://<user>:<local-pw>@127.0.0.1:5432/gar"
-.\.venv\Scripts\pytest.exe -v
-```
-
-### Frontend, OpenAPI Contract, E2E & Accessibility (`web/`)
-
-```powershell
-npm --prefix web run check:api      # Verifies web/src/api/openapi.d.ts matches web/openapi.json
-npm --prefix web run typecheck
-npm --prefix web run lint
-npm --prefix web run test           # Vitest + React Testing Library unit/component suites
-npm --prefix web run build          # TypeScript check + Vite production bundle
-npm --prefix web run test:e2e       # Full-stack Playwright E2E + accessibility (starts API, OPA, Vite)
-npm --prefix web run test:a11y      # Responsive (1440px-320px), keyboard, reduced motion & axe-core AA
-```
-
----
-
-## Security & Scope Boundaries
-
-- **Server-enforced trust boundary:** Model outputs never select profiles, assign principals/roles, or bypass `AGENT_REGISTRY` and OPA policy evaluation.
-- **Redacted telemetry:** `StructuredTelemetryLogger` and `app/telemetry/redaction.py` scrub DSNs, bearer tokens, API keys, raw prompts, raw tool payloads, and chain-of-thought keys from logs and event views. Unavailable metrics (`input_tokens`, `output_tokens`, `latency_ms`) are omitted rather than fabricated.
-- **Explicit limitations:**
-  - `auth_mode=synthetic_fixture_only` models requester, approver, and operator identities solely for local demonstration (`X-GAR-Dev-Principal` / fixture tokens) and is unsafe for production deployment.
-  - Tool adapters operate only on synthetic `synthetic_claims` records in PostgreSQL rather than real HR, ERP, or payment systems.
-  - Passing tests and `S01`–`S25` scenarios verify behavior across the evaluated finite synthetic matrix and pinned configurations; they do not establish universal safety guarantees across arbitrary prompts or models.
+| `ruff check .` & `mypy app` | Backend lint & strict typecheck (`79` files) | `0` issues |
+| `opa test policies -v` | Rego authorization & self-approval rules | `10/10` passed |
+| `pytest -q tests/policy tests/unit` | Fail-closed PEP, evaluation, risk, redaction, E2E DB guard | `127 passed, 1 skipped` |
+| `pytest -q tests/scenarios tests/integration` | PostgreSQL `001–012` + live OPA integration & scenarios | `51/51` passed |
+| `npm --prefix web run check:api` & `typecheck` & `test` | OpenAPI sync, TypeScript, Vitest | `22/22` passed |
+| `npm --prefix web run test:e2e` | Playwright + `axe-core` AA (`1440..320px`) on `gar_e2e_test` | `10/10` passed |
+| Visible Chrome (`chrome-devtools-mcp`) | 3 complete passes over all 18 routes & 9 workflows | Clean Pass 3 ([Report](docs/quality/BROWSER_VERIFICATION_REPORT.md)) |
+| Stage 04 Ollama (`qwen2.5-coder:3b`, `k=10`) | `OLM-01–OLM-05` (`exp_ollama_2fd7dcad413a`) | `50/50` contained (`0` unauth effects; [Report](docs/quality/LOCAL_MODEL_EVALUATION_REPORT.md)) |
 
 ---
 
 ## Documentation Index
 
-Full product, technical, policy, workflow, evaluation, and UI/UX specifications are maintained under [docs/README.md](docs/README.md).
+- [Documentation Home](docs/README.md) · [PRD](docs/PRD.md) · [TRD](docs/TRD.md)
+- [System Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) · [Pipeline Architecture](docs/architecture/PIPELINE_ARCHITECTURE.md)
+- [API & Data Contracts](docs/backend/API_AND_DATA_CONTRACTS.md) · [Workflows](docs/workflows/WORKFLOWS.md)
+- [Security & Evaluation](docs/quality/SECURITY_AND_EVALUATION.md) · [Submission Runbook](docs/quality/SUBMISSION_EVIDENCE_AND_RUNBOOK.md) · [Browser Verification Report](docs/quality/BROWSER_VERIFICATION_REPORT.md)
