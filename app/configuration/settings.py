@@ -29,7 +29,7 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    environment: Literal["local", "test", "ci"] = "local"
+    environment: Literal["local", "test", "ci", "dev", "render"] = "local"
     service_name: str = Field(default="gar-api", min_length=1)
     build_version: str = Field(default=DEFAULT_BUILD_VERSION, min_length=1)
     host: str = Field(default="127.0.0.1", min_length=1)
