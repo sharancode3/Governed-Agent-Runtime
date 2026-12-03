@@ -50,6 +50,12 @@ const LENS_OPTIONS: readonly { value: AudienceLens; label: string }[] = [
 ];
 
 export function CommandCenterOverviewPage() {
+  const { activePrincipal } = useDemoIdentity();
+  const principalKey = activePrincipal?.principalId ?? "anon";
+  return <CommandCenterOverviewContent key={principalKey} />;
+}
+
+function CommandCenterOverviewContent() {
   const { apiClient, activePrincipal } = useDemoIdentity();
   const principalKey = activePrincipal?.principalId ?? "anon";
   const roles = activePrincipal?.roles ?? [];

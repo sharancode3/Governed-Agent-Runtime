@@ -71,8 +71,19 @@ export function ApprovalDetailPage() {
       setLoadStatus("ready");
       setLoadError(null);
 
-      // Supplemental linked run context: approver-only callers (mgr_901) may get 403 here;
-      // handle cleanly without failing the primary approval review screen.
+      // Supplemental linked run context: approver-only non-owner callers (e.g. mgr_901) are scoped out;
+      // skip guaranteed-403 fetches while keeping server RBAC authoritative.
+      const canReadLinkedRun =
+        Boolean(activePrincipal?.roles.includes("operator")) ||
+        activePrincipal?.principalId === aprRes.data.requester_principal_id;
+      if (!canReadLinkedRun) {
+        setLinkedRun(null);
+        setLinkedEvents([]);
+        setLinkedEventsTotal(0);
+        setRunAccessRestricted(true);
+        return;
+      }
+
       const [runRes, evtRes] = await Promise.all([
         apiClient.getRun(aprRes.data.run_id, signal),
         apiClient.getRunEvents(aprRes.data.run_id, { limit: 50, offset: 0 }, signal),
@@ -95,7 +106,7 @@ export function ApprovalDetailPage() {
         setLinkedEventsTotal(0);
       }
     },
-    [apiClient, approvalId],
+    [activePrincipal, apiClient, approvalId],
   );
 
   useEffect(() => {
@@ -119,6 +130,17 @@ export function ApprovalDetailPage() {
       setApproval(aprRes.data);
       setLoadStatus("ready");
       setLoadError(null);
+
+      const canReadLinkedRun =
+        Boolean(activePrincipal?.roles.includes("operator")) ||
+        activePrincipal?.principalId === aprRes.data.requester_principal_id;
+      if (!canReadLinkedRun) {
+        setLinkedRun(null);
+        setLinkedEvents([]);
+        setLinkedEventsTotal(0);
+        setRunAccessRestricted(true);
+        return;
+      }
 
       const [runRes, evtRes] = await Promise.all([
         apiClient.getRun(aprRes.data.run_id, controller.signal),
@@ -147,7 +169,7 @@ export function ApprovalDetailPage() {
       }
     });
     return () => controller.abort();
-  }, [apiClient, approvalId, principalKey, refreshNonce]);
+  }, [activePrincipal, apiClient, approvalId, principalKey, refreshNonce]);
 
   const handleDecisionSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
