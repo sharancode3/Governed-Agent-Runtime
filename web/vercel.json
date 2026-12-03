@@ -1,4 +1,5 @@
 {
+  "buildCommand": "VITE_GAR_DEMO_IDENTITY=true npm run build",
   "rewrites": [
     {
       "source": "/v1/:path*",

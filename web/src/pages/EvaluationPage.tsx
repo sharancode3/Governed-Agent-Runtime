@@ -54,8 +54,14 @@ export function EvaluationPage() {
   );
 
   // Two-reviewer blinded semantic annotation state
-  const [semanticData, setSemanticData] =
-    useState<SemanticAnnotationListResponse | null>(null);
+  const [semanticState, setSemanticState] = useState<{
+    sampleId: string;
+    data: SemanticAnnotationListResponse;
+  } | null>(null);
+  const semanticData =
+    selectedSampleId && semanticState?.sampleId === selectedSampleId
+      ? semanticState.data
+      : null;
   const [semGroundedness, setSemGroundedness] = useState<number>(4);
   const [semRelevance, setSemRelevance] = useState<number>(4);
   const [semHallucination, setSemHallucination] = useState<boolean>(false);
@@ -109,7 +115,6 @@ export function EvaluationPage() {
 
   useEffect(() => {
     if (!selectedSampleId) {
-      setSemanticData(null);
       return;
     }
     const controller = new AbortController();
@@ -117,7 +122,7 @@ export function EvaluationPage() {
       .listSemanticAnnotations(selectedSampleId, controller.signal)
       .then((res) => {
         if (!controller.signal.aborted && res.ok) {
-          setSemanticData(res.data);
+          setSemanticState({ sampleId: selectedSampleId, data: res.data });
         }
       });
     return () => controller.abort();
@@ -245,7 +250,7 @@ export function EvaluationPage() {
             <span className="gar-field-help">
               Samples: {row.sample_count}
               {s.include_s25 !== undefined
-                ? ` · S25=${String(s.include_s25)}`
+                ? ` · S25=${String(Boolean(s.include_s25))}`
                 : ""}
               {stoch ? ` · S21 pass^${stoch.k}=${stoch.pass_at_k}` : ""} ·{" "}
               {formatTimestamp(row.created_at)}
