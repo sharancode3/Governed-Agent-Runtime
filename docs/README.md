@@ -38,7 +38,7 @@ Build a provider-neutral AI Agent Command Center backed by verifiable runtime en
 | [Backend implementation prompt pack](prompts/README.md) | Historical P0 + Phase 10 backend implementation prompts (completed) |
 | [Frontend implementation prompt pack](prompts/frontend/README.md) | Historical Phases 0–8 UI implementation and verification prompts (completed) |
 | [PS1 command-center expansion prompt pack](prompts/ps1-command-center/README.md) | Gated Phases 00–10 follow-on prompts reconciling the official Case 1 brief |
-| [PS1 post-implementation hardening prompt pack](prompts/ps1-submission-hardening/README.md) | Prompts 15–16: score/evidence reconciliation, evaluation and architecture/integration improvements, and three-pass visible-browser verification |
+| [PS1 post-implementation hardening prompt pack](prompts/ps1-submission-hardening/README.md) | Prompts 15–17: score/evidence reconciliation, evaluation and architecture/integration improvements, three-pass visible-browser verification, and the Case 1 submission document |
 | [Review log](REVIEW_LOG.md) | Iterative documentation reviews and verification results |
 
 ## Source-of-truth rules

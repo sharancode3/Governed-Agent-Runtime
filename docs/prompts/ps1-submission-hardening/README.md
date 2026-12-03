@@ -33,6 +33,7 @@ For the evaluation-design, architecture/integration, and three-pass visible-brow
 |---|---|---|
 | [15 — Scorecard, evidence, and final closure correction](15-scorecard-evidence-and-closure-correction.md) | Reconcile scoring claims and evidence, then close confirmed gaps. | Broad audit and evidence correction |
 | [16 — Evaluation, architecture, and three-pass browser closure](16-evaluation-architecture-and-three-pass-browser-closure.md) | Improve evaluation and integration evidence, then inspect all current UI routes and controls in three complete visible-browser passes. | Implementation, documentation, and manual browser verification |
+| [17 — Case 1 competition submission document](17-case1-submission-document.md) | Create a concise, evidence-backed, professionally formatted DOCX/PDF with the correct architecture, lifecycle, runtime workflow, research, and rubric coverage. | Submission document only; no application code changes |
 
 ## Why these stages address the weak rubric areas
 
